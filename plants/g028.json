@@ -1,0 +1,16 @@
+{
+  "id": "g028",
+  "title": "Embers Above the Monsoon",
+  "author_note": "The low limb reaches out over the water. Across the fork, the last red flowers catch the light one storey higher.",
+  "axiom": "F-G+FA",
+  "rules": {
+    "F": "FG",
+    "A": "[--FF[+GX]-FGX]FG+FG[+FGX]FF[-GX]+GX",
+    "X": "FG[-FGY]+FG[--GY][+FY]FGY",
+    "Y": "GG[-GB]G[+GB]-GG[B]+GB",
+    "B": "G[--GL][+GGP]G[-GP]+GL"
+  },
+  "angle": 24,
+  "generations": 4,
+  "colours": {"stem": "cedar", "leaf": "fern", "blossom": "crimson"}
+}
