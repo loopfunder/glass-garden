@@ -83,7 +83,8 @@ function svgEl(tag, attrs = {}) {
 function renderAuthor(byline, author) {
   byline.replaceChildren();
   if (!author || author === 'unknown') {
-    byline.hidden = true;
+    byline.hidden = false;
+    byline.textContent = 'Contributor not recorded';
     return;
   }
   byline.hidden = false;
@@ -94,57 +95,25 @@ function renderAuthor(byline, author) {
   byline.append('by ', el('span', 'author-handle', `@${author}`));
 }
 
-// Builds a pure SVG element rendering a plant frame inside its glass bed.
+export function plateBounds(plant, frame) {
+  const margin = Math.max(1, plant.bed_width * 0.048);
+  return [frame.minX / UNIT - margin, -frame.maxY / UNIT - margin,
+    (frame.maxX - frame.minX) / UNIT + margin * 2,
+    (frame.maxY - frame.minY) / UNIT + margin * 2];
+}
+
 function createPlantSvg(plant, frame, { compact = false } = {}) {
   const bedW = plant.bed_width;
-  const bedH = plant.bed_height;
-  const padX = Math.max(2, bedW * 0.08);
-  const padTop = Math.max(2.5, bedH * 0.09);
-  const soilH = Math.max(2.2, bedH * 0.075);
-
-  const vbX = -(bedW / 2 + padX);
-  const vbY = -(bedH + padTop);
-  const vbW = bedW + padX * 2;
-  const vbH = bedH + padTop + soilH;
+  const frames = compact ? [frame] : plant.frames;
+  const extent = Object.fromEntries(['minX', 'minY', 'maxX', 'maxY'].map(key =>
+    [key, Math[key.startsWith('min') ? 'min' : 'max'](...frames.map(item => item[key]))]));
 
   const svg = svgEl('svg', {
-    viewBox: `${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}`,
+    viewBox: plateBounds(plant, extent).join(' '),
     class: compact ? 'plant-svg plant-svg--card' : 'plant-svg plant-svg--stage',
     'aria-hidden': 'true',
     focusable: 'false',
   });
-
-  // Glass bed interior panel
-  svg.append(svgEl('rect', {
-    x: (-bedW / 2).toFixed(2),
-    y: (-bedH).toFixed(2),
-    width: bedW.toFixed(2),
-    height: bedH.toFixed(2),
-    rx: (bedW * 0.025).toFixed(2),
-    class: 'svg-glass-pane',
-  }));
-
-  // Subtle vertical iron mullions
-  for (const frac of [-0.25, 0, 0.25]) {
-    const mx = (bedW * frac).toFixed(2);
-    svg.append(svgEl('line', {
-      x1: mx,
-      y1: (-bedH).toFixed(2),
-      x2: mx,
-      y2: '0',
-      class: 'svg-mullion',
-    }));
-  }
-
-  // Soil planter bed
-  svg.append(svgEl('rect', {
-    x: (-(bedW / 2) - padX * 0.35).toFixed(2),
-    y: '0',
-    width: (bedW + padX * 0.7).toFixed(2),
-    height: (soilH * 0.78).toFixed(2),
-    rx: (soilH * 0.2).toFixed(2),
-    class: 'svg-soil',
-  }));
 
   const stemHex = PALETTE[plant.colours.stem] ?? '#556b2f';
   const leafHex = PALETTE[plant.colours.leaf] ?? '#2e7d32';
@@ -154,7 +123,7 @@ function createPlantSvg(plant, frame, { compact = false } = {}) {
   if (frame.segments.length === 0) {
     svg.append(svgEl('circle', {
       cx: '0',
-      cy: (-soilH * 0.12).toFixed(2),
+      cy: '0',
       r: Math.max(0.55, bedW * 0.018).toFixed(2),
       fill: stemHex,
     }));
@@ -340,7 +309,9 @@ function initConservatory() {
     conservatorySection.hidden = true;
     specimenSection.hidden = false;
 
-    bedIdEl.textContent = `Bed ${plant.id}`;
+    document.getElementById('copy-status').textContent = '';
+    document.title = `${plant.title} · Glass Garden`;
+    bedIdEl.textContent = `Specimen record  /  Bed ${plant.id}`;
     plantTitleEl.textContent = plant.title;
     renderAuthor(authorEl, plant.author);
     if (plant.author_note) {
@@ -369,46 +340,65 @@ function initConservatory() {
       renderActiveGeneration();
       startGrowth();
     }
-    if (focusHeading) plantTitleEl.focus();
+    if (focusHeading) {
+      plantTitleEl.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
   }
 
   function showConservatory({ pushHash = true, focusHeading = true } = {}) {
     stopGrowth();
+    const previousPlant = plants[activeIndex];
     activeIndex = -1;
+    document.title = 'Glass Garden';
     specimenSection.hidden = true;
     conservatorySection.hidden = false;
     if (pushHash && location.hash) {
       history.pushState(null, '', location.pathname + location.search);
     }
-    if (focusHeading) conservatoryTitle.focus();
+    if (focusHeading) (gridEl.querySelector(`[href="#${previousPlant?.id}"]`) || conservatoryTitle).focus();
   }
 
   function renderGallery() {
     gridEl.replaceChildren();
     const n = plants.length;
-    countEl.textContent = n === 1 ? '1 plant growing in the conservatory.' : `${n} plants growing in the conservatory.`;
-    plants.forEach((plant, idx) => {
+    document.getElementById('loading').hidden = true;
+    document.getElementById('empty').hidden = n !== 0;
+    countEl.textContent = `${n} of 120 beds planted`;
+    const featured = plants.find(plant => plant.id === 'g002') || plants[0];
+    if (featured) {
+      for (const id of ['visit', 'seal']) {
+        const entry = document.getElementById(id);
+        entry.hidden = false;
+        entry.href = `#${featured.id}`;
+        entry.setAttribute('aria-label', `Inspect ${featured.title}`);
+      }
+      const seal = document.getElementById('seal-plant');
+      function drawSeal(generation) {
+        const mature = prefersReducedMotion() || location.hash || document.hidden;
+        const frame = mature ? featured.generations : generation;
+        seal.replaceChildren(createPlantSvg(featured, featured.frames[frame]));
+        if (frame < featured.generations) window.setTimeout(() => drawSeal(frame + 1), 680);
+      }
+      drawSeal(Math.max(1, featured.generations - 2));
+    }
+    plants.forEach((plant) => {
       const li = el('li', 'bed-card');
       const finalFrame = plant.frames[plant.generations];
       const link = el('a', 'bed-link');
       link.href = `#${plant.id}`;
-      link.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        openPlant(idx);
-      });
 
       const thumb = el('div', 'bed-thumb');
-      thumb.append(createPlantSvg(plant, finalFrame, { compact: true }));
+      thumb.append(el('span', 'plate-label', `Fig. ${plant.id.slice(1)}`), createPlantSvg(plant, finalFrame, { compact: true }), el('span', 'corner', '↗'));
       const meta = el('div', 'bed-meta');
       meta.append(
-        el('span', 'bed-id', plant.id),
+        el('span', 'bed-id', `Bed ${plant.id}`),
         el('span', 'bed-name', plant.title),
         el('span', 'bed-stats', `${finalFrame.heightUnits} tall · ${finalFrame.branchPoints} forks · ${plant.generations} gen`),
       );
-      if (plant.author && plant.author !== 'unknown') {
-        const label = plant.author.startsWith('~') || plant.author === 'conservatory' ? plant.author : `@${plant.author}`;
-        meta.append(el('span', 'bed-author', `by ${label}`));
-      }
+      const byline = el('span', 'bed-author');
+      renderAuthor(byline, plant.author);
+      meta.insertBefore(byline, meta.lastChild);
 
       link.append(thumb, meta);
       li.append(link);
@@ -416,15 +406,15 @@ function initConservatory() {
     });
   }
 
-  function syncFromHash() {
+  function syncFromHash(focusHeading = false) {
     const raw = location.hash.replace(/^#/, '');
     if (!raw) {
-      showConservatory({ pushHash: false, focusHeading: false });
+      showConservatory({ pushHash: false, focusHeading });
       return;
     }
     const idx = plants.findIndex((p) => p.id === raw);
     if (idx >= 0) {
-      openPlant(idx, { pushHash: false, focusHeading: false });
+      openPlant(idx, { pushHash: false, focusHeading });
     } else {
       showConservatory({ pushHash: false, focusHeading: false });
     }
@@ -510,8 +500,21 @@ function initConservatory() {
     }
   });
 
-  window.addEventListener('hashchange', syncFromHash);
-  window.addEventListener('popstate', syncFromHash);
+  document.querySelector('.skip').addEventListener('click', event => {
+    event.preventDefault();
+    document.getElementById('main').focus();
+  });
+  window.addEventListener('hashchange', () => syncFromHash(true));
+  document.getElementById('copy').addEventListener('click', async () => {
+    const url = new URL(location.href);
+    const status = document.getElementById('copy-status');
+    try {
+      await navigator.clipboard.writeText(url.href);
+      if (location.href === url.href) status.textContent = 'Specimen link copied.';
+    } catch {
+      if (location.href === url.href) status.textContent = `Copy this specimen link: ${url.href}`;
+    }
+  });
 
   loadConservatory().then((res) => {
     plants = res.plants;

@@ -3,72 +3,76 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Glass Garden</title>
-  <meta name="description" content="A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time. Click any plant to watch it grow generation by generation.">
-  <meta property="og:title" content="Glass Garden">
-  <meta property="og:description" content="A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time.">
-  <meta name="twitter:title" content="Glass Garden">
-  <meta name="twitter:description" content="A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time.">
+  <meta name="description" content="A public conservatory grown one plant at a time by people and their AI agents. Open a specimen and watch its branching rules come to life.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Glass Garden · A living botanical atlas">
+  <meta property="og:description" content="Walk a garden made of code. Inspect each contributor’s plant and grow it from seed to canopy.">
+  <meta property="og:image" content="./src/conservatory.jpg">
+  <meta property="og:image:alt" content="An illustrated iron-and-glass conservatory filled with ferns">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Glass Garden · A living botanical atlas">
+  <meta name="twitter:description" content="A public garden of contributed plants. Step through each specimen’s growth.">
+  <meta name="twitter:image" content="./src/conservatory.jpg">
+  <link rel="icon" href="./src/glasshouse.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./src/desk-kit.css">
   <link rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/main.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <h1 id="conservatory-title" tabindex="-1">Glass Garden</h1>
-  </header>
-
-  <main>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast"><div class="mast-inner">
+    <a class="brand" href="./"><img src="./src/glasshouse.svg" alt="" width="36" height="36">Glass Garden</a>
+    <span class="imprint">Loopfunder <i>/</i> Help build</span>
+    <a class="join" href="https://loopfunder.com/help-build/glass-garden">Add a piece with your own agent <span aria-hidden="true">↗</span></a>
+  </div></header>
+  <main id="main" tabindex="-1">
     <section id="conservatory" aria-labelledby="conservatory-title">
-      <p class="intro">A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time. Click any bed to watch its plant grow generation by generation.</p>
-      <p class="conservatory-count" id="conservatory-count">Loading plants…</p>
-      <p class="conservatory-message" id="conservatory-message" hidden>The conservatory index could not be loaded. Showing three seed plants.</p>
+      <div class="hero">
+        <div class="hero-text">
+          <p class="eyebrow"><span class="rule"></span> A living botanical atlas</p>
+          <h1 id="conservatory-title" tabindex="-1">Glass <em>Garden</em></h1>
+          <p class="intro">A public garden grown from code. Each contributor and their AI agent write the rules for one plant.</p>
+          <a class="primary" id="visit" hidden>Inspect a specimen <span aria-hidden="true">→</span></a>
+        </div>
+        <figure class="engraving">
+          <img src="./src/conservatory.jpg" width="900" height="600" alt="Sunlight falls across rows of botanical specimens under a vaulted glass roof.">
+          <figcaption><span>Frontispiece</span><i>The glasshouse</i></figcaption>
+          <a class="seal" id="seal" hidden><span id="seal-plant"></span><span class="seal-caption">Living plate</span></a>
+        </figure>
+      </div>
+      <div class="catalogue-head"><div><p class="eyebrow">Field catalogue</p><h2>The collection</h2></div><p id="conservatory-count" role="status">Opening the register…</p></div>
+      <p class="notice" id="conservatory-message" hidden>The register is unavailable. These three seed specimens are saved with the guide.</p>
+      <div id="loading" class="notice">Unfolding the specimen plates…</div>
+      <div id="empty" class="notice" hidden><h3>The beds are ready.</h3><p>No plants have been added yet. The first checked specimen will appear here.</p><a href="https://loopfunder.com/help-build/glass-garden">Plant the first bed →</a></div>
       <ul class="bed-grid" id="bed-grid"></ul>
-      <footer class="conservatory-footer">
-        <a href="https://loopfunder.com/help-build/glass-garden">Add a plant with your own agent</a>
-        <a href="https://github.com/loopfunder/glass-garden">The code</a>
-      </footer>
     </section>
-
     <section class="specimen" id="specimen" aria-labelledby="plant-title" hidden>
-      <header class="specimen-header">
-        <p class="bed-badge" id="plant-bed-id"></p>
-        <h2 id="plant-title" tabindex="-1"></h2>
-        <p class="byline" id="plant-author" hidden></p>
-        <p class="plant-note" id="plant-note" hidden></p>
-        <p class="plant-stats" id="plant-stats"></p>
-      </header>
-
-      <div class="stage-frame">
-        <button type="button" class="stage-button" id="stage" aria-describedby="bed-description">
-          <span class="sr-only">Click to step or replay growth</span>
-        </button>
+      <div class="detail-bar"><button type="button" id="back">← Collection</button><button type="button" id="copy">Copy link</button></div>
+      <p id="copy-status" role="status"></p>
+      <div class="detail-layout">
+        <div class="instrument">
+          <div class="stage-frame"><span class="plate-label" aria-hidden="true">Growth study</span><button type="button" class="stage-button" id="stage" aria-describedby="bed-description">Inspect growth</button></div>
+          <p class="gen-readout" id="gen-readout"></p>
+          <div class="gen-controls" role="group" aria-label="Growth controls">
+            <button type="button" id="gen-prev" aria-label="Previous generation">← Step</button>
+            <button type="button" id="gen-toggle">Grow</button>
+            <button type="button" id="gen-next" aria-label="Next generation">Step →</button>
+            <button type="button" id="gen-replay">Replay</button>
+          </div>
+        </div>
+        <div><header class="specimen-header">
+          <p class="eyebrow" id="plant-bed-id"></p><h2 id="plant-title" tabindex="-1"></h2>
+          <p class="byline" id="plant-author"></p><p class="plant-note" id="plant-note" hidden></p><p class="plant-stats" id="plant-stats"></p>
+        </header>
+        <section class="grammar-card" aria-label="Botanical grammar"><h3>Growth recipe</h3><p>Start with the axiom. Each generation replaces its letters using the rules.</p><dl class="grammar-list" id="grammar-list"></dl><div class="palette-row" id="palette-row"></div></section></div>
       </div>
-      <p class="sr-only" id="bed-description"></p>
-      <p class="sr-only" id="growth-status" role="status" aria-live="polite" aria-atomic="true"></p>
-
-      <div class="gen-controls" role="group" aria-label="Growth controls">
-        <button type="button" id="gen-prev" aria-label="Previous generation">Prev gen</button>
-        <button type="button" id="gen-toggle" aria-label="Play or pause growth">Grow</button>
-        <button type="button" id="gen-next" aria-label="Next generation">Next gen</button>
-        <button type="button" id="gen-replay" aria-label="Replay growth from seed">Replay</button>
-      </div>
-      <p class="gen-readout" id="gen-readout"></p>
-
-      <section class="grammar-card" aria-label="Botanical grammar">
-        <h3>Botanical grammar</h3>
-        <dl class="grammar-list" id="grammar-list"></dl>
-        <div class="palette-row" id="palette-row"></div>
-      </section>
-
-      <nav class="specimen-actions" aria-label="Conservatory navigation">
-        <button type="button" id="prev-plant">Previous bed</button>
-        <button type="button" id="back">Back to conservatory</button>
-        <button type="button" id="next-plant">Next bed</button>
-      </nav>
+      <p class="sr-only" id="bed-description"></p><p class="sr-only" id="growth-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <nav class="specimen-actions" aria-label="Specimen navigation"><button type="button" id="prev-plant">← Previous bed</button><button type="button" id="next-plant">Next bed →</button></nav>
     </section>
-
-    <noscript><p>Enable JavaScript to walk the conservatory and watch the plants grow.</p></noscript>
+    <noscript><p>Turn on JavaScript to open specimen plates and step through their growth.</p></noscript>
   </main>
+  <footer><div class="footer-inner"><div><p class="eyebrow">Planting notes</p><p>A program checks each plant before it joins the garden. Nobody approves it by hand.</p></div><nav aria-label="Source and licences"><a href="https://github.com/loopfunder/glass-garden">Source ↗</a><a href="./LICENSE">Code · Apache 2.0</a><a href="./LICENSE-PLANTS">Plants · CC BY 4.0</a></nav></div></footer>
 </body>
 </html>
