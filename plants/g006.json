@@ -1,0 +1,19 @@
+{
+  "id": "g006",
+  "title": "Frostglass Ginkgo",
+  "author_note": "Five trunks diverge at one crown and fork into a broad fan. Violet buds and pale leaves mark the tips like frost on leaded glass.",
+  "axiom": "FFX",
+  "rules": {
+    "X": "G[-A][--B][+A][++B]GFA",
+    "A": "GG[-GGL][+GGP]F",
+    "B": "GGG[+GGL]GGP",
+    "F": "FG"
+  },
+  "angle": 25,
+  "generations": 3,
+  "colours": {
+    "stem": "plum",
+    "leaf": "ivory",
+    "blossom": "lavender"
+  }
+}
