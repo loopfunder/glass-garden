@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "catalog": "plants",
+  "index": "plants/index.json",
+  "checker": "plant.mjs",
+  "stage": "plant",
+  "registry": "build-plants-index.mjs",
+  "seedIds": [
+    "g001",
+    "g002",
+    "g003"
+  ],
+  "specs": true,
+  "pages": [
+    "index.html",
+    "src",
+    "plants",
+    "LICENSE",
+    "LICENSE-PLANTS",
+    "NOTICE"
+  ]
+}
