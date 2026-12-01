@@ -8,9 +8,9 @@
     "A": "[--FF[+GX]-FGX]FG+FG[+FGX]FF[-GX]+GX",
     "X": "FG[-FGY]+FG[--GY][+FY]FGY",
     "Y": "GG[-GB]G[+GB]-GG[B]+GB",
-    "B": "G[--GL][+GGP]G[-GP]+GL"
+    "B": "G[--GGL][+GGP]G[-GGL]+GL"
   },
   "angle": 24,
   "generations": 4,
-  "colours": {"stem": "cedar", "leaf": "fern", "blossom": "crimson"}
+  "colours": {"stem": "cedar", "leaf": "sage", "blossom": "crimson"}
 }
