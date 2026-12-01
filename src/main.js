@@ -1,6 +1,7 @@
 import { addBotanicalMarks } from './botanical-marks.js';
 import { UNIT, PALETTE, buildAllGenerations, describeGeneration } from './engine.js';
 import { samples } from './samples.js';
+import { cherryStages, createCherryStudy } from './cherry-study.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PLANT_ID_RE = /^g(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120)$/;
@@ -10,6 +11,14 @@ const STEP_INTERVAL_MS = 650;
 
 export function isPlantId(id) {
   return typeof id === 'string' && PLANT_ID_RE.test(id);
+}
+
+export function parseSpecimenHash(hash) {
+  const [id, stage, ...extra] = hash.replace(/^#/, '').split('/');
+  if (!isPlantId(id) || extra.length) return null;
+  if (stage === undefined) return { id, stage: id === 'g003' ? 'bloom' : null };
+  if (id !== 'g003' || !cherryStages.some(item => item.id === stage)) return null;
+  return { id, stage };
 }
 
 function validText(value, limit) {
@@ -193,6 +202,8 @@ function initConservatory() {
   const backBtn = document.getElementById('back');
   const nextPlantBtn = document.getElementById('next-plant');
 
+  const renderStudy = createCherryStudy();
+  const header = specimenSection.querySelector('.specimen-header');
   let plants = [];
   let open = [];
   let activeIndex = -1;
@@ -271,7 +282,7 @@ function initConservatory() {
     }
   }
 
-  function openPlant(index, { pushHash = true, focusHeading = true } = {}) {
+  function openPlant(index, { pushHash = true, focusHeading = true, stage = null } = {}) {
     if (index < 0 || index >= plants.length) return;
     stopGrowth();
     activeIndex = index;
@@ -282,14 +293,25 @@ function initConservatory() {
 
     document.getElementById('copy-status').textContent = '';
     document.title = `${plant.title} · Glass Garden`;
-    bedIdEl.textContent = `Specimen record  /  Bed ${plant.id}`;
+    const illustrated = plant.id === 'g003';
+    bedIdEl.textContent = illustrated ? 'Botanical study  /  Bed G003' : `Specimen record  /  Bed ${plant.id}`;
+    specimenSection.classList.toggle('illustrated', illustrated);
+    document.getElementById(illustrated ? 'study-heading-slot' : 'record-column').prepend(header);
+    document.getElementById('model-title').hidden = !illustrated;
     plantTitleEl.textContent = plant.title;
     const companion=document.getElementById('monsoon-study');
     if(companion){
       companion.hidden=plant.id!=='g028'||plant.title!=='Embers Above the Monsoon';
       companion.open=false;
     }
+    if (illustrated) {
+      document.getElementById('growth-note').after(statsEl);
+    } else {
+      header.append(statsEl);
+    }
+    renderStudy(illustrated ? stage || 'bloom' : null);
     renderAuthor(authorEl, plant.author);
+    if (illustrated && plant.author && plant.author !== 'unknown') authorEl.prepend('Plant ');
     if (plant.author_note) {
       noteEl.hidden = false;
       noteEl.textContent = plant.author_note;
@@ -321,7 +343,7 @@ function initConservatory() {
       history.pushState(null, '', `#${plant.id}`);
     }
 
-    if (prefersReducedMotion()) {
+    if (illustrated || prefersReducedMotion()) {
       currentGen = plant.generations;
       renderActiveGeneration();
     } else {
@@ -356,6 +378,8 @@ function initConservatory() {
     document.getElementById('loading').hidden = true;
     document.getElementById('empty').hidden = n !== 0;
     countEl.textContent = `${n} of 120 beds planted`;
+    const invitation = document.getElementById('study-invite');
+    invitation.hidden = !plants.some(plant => plant.id === 'g003');
     const featured = plants.filter(plant => plant.tier === 'showcase').sort((a,b) => b.frames.at(-1).tips - a.frames.at(-1).tips)[0] ?? plants[0];
     if (featured) {
       for (const id of ['visit', 'seal']) {
@@ -363,6 +387,10 @@ function initConservatory() {
         entry.hidden = false;
         entry.href = `#${featured.id}`;
         entry.setAttribute('aria-label', `Inspect ${featured.title}`);
+      }
+      if (featured.id === 'g003') {
+        document.getElementById('visit').hidden = true;
+        invitation.classList.add('primary');
       }
       const seal = document.getElementById('seal-plant');
       function drawSeal(generation) {
@@ -381,7 +409,7 @@ function initConservatory() {
 
       const thumb = el('div', 'bed-thumb');
       const image = el('img', 'specimen-thumb');
-      image.src = `./thumbs/${plant.id}.svg`;
+      image.src = plant.id === 'g003' ? cherryStages.find(stage => stage.id === 'bloom').image : `./thumbs/${plant.id}.svg`;
       image.alt = '';
       image.loading = 'lazy';
       image.addEventListener('error', () => image.replaceWith(createPlantSvg(plant, finalFrame, { compact: true })), { once: true });
@@ -434,14 +462,19 @@ function initConservatory() {
   tierFilter.addEventListener('change', renderOpenBeds);
 
   function syncFromHash(focusHeading = false) {
-    const raw = location.hash.replace(/^#/, '');
-    if (!raw) {
+    const route = parseSpecimenHash(location.hash);
+    if (!location.hash) {
       showConservatory({ pushHash: false, focusHeading });
       return;
     }
-    const idx = plants.findIndex((p) => p.id === raw);
+    const idx = plants.findIndex(p => p.id === route?.id);
+    if (idx >= 0 && idx === activeIndex && route.stage) {
+      document.getElementById('copy-status').textContent = '';
+      renderStudy(route.stage);
+      return;
+    }
     if (idx >= 0) {
-      openPlant(idx, { pushHash: false, focusHeading });
+      openPlant(idx, { pushHash: false, focusHeading, stage: route.stage });
     } else {
       showConservatory({ pushHash: false, focusHeading: false });
     }
@@ -507,6 +540,7 @@ function initConservatory() {
   window.addEventListener('keydown', (ev) => {
     if (specimenSection.hidden || activeIndex < 0) return;
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (specimenSection.classList.contains('illustrated') && ev.key !== 'Escape' && !ev.target.closest('.detail-layout')) return;
     if (ev.key === 'ArrowLeft' || ev.key === '[') {
       ev.preventDefault();
       stopGrowth();

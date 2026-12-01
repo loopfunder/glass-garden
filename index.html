@@ -34,6 +34,7 @@
           <p class="eyebrow"><span class="rule"></span> A living botanical atlas</p>
           <h1 id="conservatory-title" tabindex="-1">Glass <em>Garden</em></h1>
           <p class="intro">A public garden grown from code. Each contributor and their AI agent write the rules for one plant.</p>
+          <a class="study-invite" id="study-invite" href="#g003" hidden>Study Conservatory Cherry <span aria-hidden="true">→</span></a>
           <a class="primary" id="visit" hidden>Inspect a specimen <span aria-hidden="true">→</span></a>
         </div>
         <figure class="engraving">
@@ -61,6 +62,24 @@
     <section class="specimen" id="specimen" aria-labelledby="plant-title" hidden>
       <div class="detail-bar"><button type="button" id="back">← Collection</button><button type="button" id="copy">Copy link</button></div>
       <p id="copy-status" role="status"></p>
+      <section class="cherry-study" id="cherry-study" aria-labelledby="plant-title" hidden>
+        <div id="study-heading-slot"></div>
+        <figure class="botanical-sheet">
+          <div class="sheet-picture">
+            <span class="sheet-number" id="study-figure"></span>
+            <img id="study-image" width="512" height="512" alt="">
+          </div>
+          <figcaption><i>Prunus</i><span>Illustrated life study</span><button type="button" id="flower-detail" aria-pressed="false" aria-controls="study-image" hidden>Flower close-up</button></figcaption>
+        </figure>
+        <div class="study-notes">
+          <div class="cycle-heading"><h3>Life cycle</h3><span id="study-count"></span></div>
+          <nav id="study-stages" aria-label="Cherry life stages"></nav>
+          <div class="observation" aria-live="polite" aria-atomic="true">
+            <h3 id="study-feature"></h3><p id="study-observation"></p>
+          </div>
+        </div>
+      </section>
+      <h3 class="model-title" id="model-title" hidden>Branching model</h3>
       <div class="detail-layout">
         <div class="instrument">
           <div class="stage-frame"><span class="plate-label" aria-hidden="true">Growth study</span><button type="button" class="stage-button" id="stage" aria-describedby="bed-description">Inspect growth</button></div>
@@ -72,7 +91,7 @@
             <button type="button" id="gen-replay">Replay</button>
           </div>
         </div>
-        <div><header class="specimen-header">
+        <div id="record-column"><header class="specimen-header">
           <p class="eyebrow" id="plant-bed-id"></p><h2 id="plant-title" tabindex="-1"></h2>
           <p class="byline" id="plant-author"></p><p class="plant-note" id="plant-note" hidden></p><p class="plant-stats" id="plant-stats"></p>
         </header>

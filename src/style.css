@@ -165,3 +165,53 @@ footer { border-top:1px solid var(--line); margin-top:clamp(36px,5vw,80px) }
 .monsoon-feature strong,.monsoon-feature small{display:block}.monsoon-feature strong{font:inherit;font-size:1.25em}.monsoon-feature small{font:inherit;font-size:.84em;margin-top:.25em}
 .monsoon-study{margin:1.6rem 0}.monsoon-study summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}.monsoon-study figure{max-width:62rem;margin:1rem 0}
 .monsoon-study img{display:block;width:100%;height:auto}.monsoon-study figcaption{max-width:70ch;margin-top:.6rem;line-height:1.45}
+/* A mounted natural-history plate beside the live branching record. */
+.study-invite { display:flex; align-items:center; gap:.5em; min-height:44px; width:fit-content; color:var(--cream); text-underline-offset:4px; font-size:.86rem }
+.hero-text:has(.study-invite:not([hidden])) { display:flex; flex-direction:column; align-items:start }
+.hero-text .study-invite { order:1; margin-top:4px }
+.hero-text .study-invite.primary { margin-top:20px }
+.illustrated .detail-bar { margin:13px 0 15px; align-items:center }
+.illustrated .detail-bar button { background:transparent; border-color:transparent; padding-inline:0; font-weight:500 }
+.illustrated .detail-bar button:hover { text-decoration:underline; text-underline-offset:4px }
+.cherry-study { display:grid; grid-template-columns:minmax(0,1.33fr) minmax(0,1fr); grid-template-rows:auto 1fr; column-gap:clamp(28px,5vw,76px); align-items:start }
+#study-heading-slot { grid-column:2; grid-row:1; padding-top:clamp(8px,2.3vw,36px) }
+.illustrated .specimen-header h2 { font-size:clamp(46px,5.1vw,79px); letter-spacing:-.065em; line-height:.98; margin:16px 0 13px }
+.illustrated .plant-note { font:clamp(18px,1.45vw,22px)/1.48 var(--serif); margin:19px 0 0; max-width:36ch }
+.botanical-sheet { grid-column:1; grid-row:1 / span 2; background:#f5f1e6; color:#3c4637; border:1px solid #c9c4b0; padding:9px; box-shadow:0 3px 9px #342b1510 }
+.sheet-picture { position:relative; isolation:isolate; border:1px solid #c6c1aa; background:#f7f4ec; padding:10px; aspect-ratio:1.18; overflow:hidden }
+.sheet-picture img { display:block; width:100%; height:100%; object-fit:contain }
+.sheet-number { position:absolute; top:13px; left:16px; z-index:1; font:italic clamp(14px,1.35vw,19px) var(--serif); color:#5c594a }
+.botanical-sheet figcaption { display:flex; align-items:center; gap:12px; min-height:44px; padding:2px 9px 0 }
+.botanical-sheet figcaption i { font:italic 20px var(--serif) }
+.botanical-sheet figcaption span,.cycle-heading>span { font:.67rem var(--mono); letter-spacing:.08em; text-transform:uppercase }
+.botanical-sheet figcaption span { color:#59604e }
+.study-notes { grid-row:2; grid-column:2; min-width:0; padding-top:clamp(16px,2.1vw,32px) }
+.cycle-heading { display:flex; justify-content:space-between; align-items:baseline; padding-top:16px; border-top:1px solid var(--line) }
+#flower-detail { margin-left:auto; padding:0 2px; background:transparent; color:#384d3c; border:0; border-radius:0; font:600 .76rem system-ui,sans-serif; text-decoration:underline; text-underline-offset:4px }
+#flower-detail[aria-pressed="true"] { color:#774954; text-decoration-thickness:2px }
+.cycle-heading h3,.observation h3 { font-size:1.48rem; letter-spacing:-.025em }
+.cycle-heading>span { color:var(--muted) }
+#study-stages { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin:13px 0 21px }
+#study-stages a { display:grid; justify-items:center; gap:6px; align-content:end; color:var(--muted); font:500 clamp(11px,.9vw,14px)/1.4 system-ui,sans-serif; text-decoration:none; padding:4px 0 8px; border-bottom:2px solid var(--line); min-height:44px }
+#study-stages img { display:block; width:100%; max-width:80px; aspect-ratio:1.42; background:#f5f1e6; object-fit:contain; border-radius:2px }
+#study-stages a:is(:hover,[aria-current]) { color:var(--ink); border-color:var(--ink) }
+#study-stages a[aria-current] { font-weight:700; background:color-mix(in srgb,var(--line) 34%,transparent) }
+.observation { padding-left:16px; border-left:2px solid #a98067 }
+.observation h3 { font-style:italic }
+.observation p { margin-top:7px; color:var(--muted); line-height:1.55; max-width:49ch; font-size:.94rem }
+.model-title { margin:clamp(32px,4.2vw,64px) 0 20px; border-top:1px solid var(--line); padding-top:24px; font-size:clamp(29px,2.7vw,42px); letter-spacing:-.04em }
+.illustrated .detail-layout .grammar-card:first-child { margin-top:0; border-top:0; padding-top:0 }
+@media(max-width:760px) {
+  .cherry-study { grid-template-columns:1fr; gap:17px }
+  #study-heading-slot,.botanical-sheet,.study-notes { grid-column:1; grid-row:auto }
+  #study-heading-slot,.study-notes { padding-top:0 }
+  .illustrated .detail-bar { margin:4px 0 7px }
+  .illustrated .specimen-header h2 { font-size:clamp(38px,8.8vw,57px); margin:7px 0 }
+  .illustrated .plant-note { font-size:1rem; margin-top:7px; max-width:48ch }
+  .sheet-picture { aspect-ratio:1.23 }
+  .cycle-heading { padding-top:0; border:0 }
+  #study-stages { grid-template-columns:minmax(76px,1.18fr) repeat(4,minmax(0,1fr)); margin:7px 0 16px }
+  #study-stages a { gap:4px; white-space:nowrap }
+  #study-stages img { height:47px; aspect-ratio:auto }
+  .sheet-number { top:9px; left:10px }
+}
