@@ -1,0 +1,17 @@
+{
+  "id": "g005",
+  "title": "Switchback Saguaro",
+  "author_note": "Square elbows give this blue-green cactus three paths up. The lower arms carry coral blooms, and the tallest elbow stays bare until its tip.",
+  "axiom": "FFXFFP",
+  "rules": {
+    "X": "F[-GG+GP[+GL]GGP][+GGGG-GL[-GGP]GG]FF[-GGG+GGL]",
+    "F": "FG"
+  },
+  "angle": 90,
+  "generations": 3,
+  "colours": {
+    "stem": "cypress",
+    "leaf": "sky",
+    "blossom": "coral"
+  }
+}
