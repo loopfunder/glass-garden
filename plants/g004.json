@@ -1,0 +1,17 @@
+{
+  "id": "g004",
+  "title": "Lantern Ladder Reed",
+  "author_note": "A lacquer-dark reed sets out its lanterns on the right and its jade leaves on the left, tier by tier as the central cane rises.",
+  "axiom": "X",
+  "rules": {
+    "X": "FFF[-GGGGL][+GGGGP]FX",
+    "F": "FG"
+  },
+  "angle": 65,
+  "generations": 3,
+  "colours": {
+    "stem": "ebony",
+    "leaf": "jade",
+    "blossom": "gold"
+  }
+}
