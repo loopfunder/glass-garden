@@ -1,3 +1,4 @@
+import { addBotanicalMarks } from './botanical-marks.js';
 import { UNIT, PALETTE, buildAllGenerations, describeGeneration } from './engine.js';
 import { samples } from './samples.js';
 
@@ -151,41 +152,7 @@ function createPlantSvg(plant, frame, { compact = false } = {}) {
   }
   svg.append(stemGroup);
 
-  // Leaves oriented along turtle heading
-  const leafLen = Math.max(0.65, bedW * 0.024);
-  const leafHalfW = leafLen * 0.42;
-  const leafPath = `M 0 0 Q ${leafHalfW.toFixed(3)} ${(-leafLen * 0.45).toFixed(3)} 0 ${(-leafLen).toFixed(3)} Q ${(-leafHalfW).toFixed(3)} ${(-leafLen * 0.45).toFixed(3)} 0 0 Z`;
-  const leafGroup = svgEl('g', {
-    fill: leafHex,
-    'fill-opacity': '0.9',
-  });
-  for (const leaf of frame.leaves) {
-    const lx = (leaf.x / UNIT).toFixed(3);
-    const ly = (-leaf.y / UNIT).toFixed(3);
-    leafGroup.append(svgEl('path', {
-      d: leafPath,
-      transform: `translate(${lx} ${ly}) rotate(${leaf.h})`,
-    }));
-  }
-  svg.append(leafGroup);
-
-  // Round blossoms with a crisp outline for light colours.
-  const petalR = Math.max(0.42, bedW * 0.015);
-  const blossomGroup = svgEl('g', {
-    fill: blossomHex,
-    stroke: '#243028',
-    'stroke-width': (petalR * 0.14).toFixed(3),
-  });
-  for (const b of frame.blossoms) {
-    const bx = (b.x / UNIT).toFixed(3);
-    const by = (-b.y / UNIT).toFixed(3);
-    blossomGroup.append(svgEl('circle', {
-      cx: bx,
-      cy: by,
-      r: petalR.toFixed(3),
-    }));
-  }
-  svg.append(blossomGroup);
+  addBotanicalMarks(svgEl, svg, frame, bedW, {leaf:leafHex, blossom:blossomHex});
 
   return svg;
 }
@@ -317,6 +284,11 @@ function initConservatory() {
     document.title = `${plant.title} · Glass Garden`;
     bedIdEl.textContent = `Specimen record  /  Bed ${plant.id}`;
     plantTitleEl.textContent = plant.title;
+    const companion=document.getElementById('monsoon-study');
+    if(companion){
+      companion.hidden=plant.id!=='g028'||plant.title!=='Embers Above the Monsoon';
+      companion.open=false;
+    }
     renderAuthor(authorEl, plant.author);
     if (plant.author_note) {
       noteEl.hidden = false;
@@ -379,6 +351,8 @@ function initConservatory() {
   function renderGallery() {
     gridEl.replaceChildren();
     const n = plants.length;
+    const studyLink=document.getElementById('monsoon-feature');
+    if(studyLink)studyLink.hidden=!plants.some(p=>p.id==='g028'&&p.title==='Embers Above the Monsoon');
     document.getElementById('loading').hidden = true;
     document.getElementById('empty').hidden = n !== 0;
     countEl.textContent = `${n} of 120 beds planted`;

@@ -159,3 +159,9 @@ footer { border-top:1px solid var(--line); margin-top:clamp(36px,5vw,80px) }
 .growth-table { width:100%; border-collapse:collapse; font: .82rem/1.5 var(--mono); font-variant-numeric:tabular-nums }
 .growth-table :is(th,td) { text-align:right; padding:.38rem .45rem; border-bottom:1px solid var(--line) }
 .growth-table tr>:first-child { text-align:left }
+
+.monsoon-feature:not([hidden]){display:flex;align-items:center;gap:1.2rem;margin:.8rem 0 1.3rem;border:1px solid #b2b6a3;padding:.5rem;color:inherit;text-decoration:none}
+.monsoon-feature img{width:clamp(5rem,13vw,9rem);height:4.5rem;object-fit:cover;object-position:35% 50%}
+.monsoon-feature strong,.monsoon-feature small{display:block}.monsoon-feature strong{font:inherit;font-size:1.25em}.monsoon-feature small{font:inherit;font-size:.84em;margin-top:.25em}
+.monsoon-study{margin:1.6rem 0}.monsoon-study summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}.monsoon-study figure{max-width:62rem;margin:1rem 0}
+.monsoon-study img{display:block;width:100%;height:auto}.monsoon-study figcaption{max-width:70ch;margin-top:.6rem;line-height:1.45}
