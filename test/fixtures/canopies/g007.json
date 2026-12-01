@@ -1,0 +1,17 @@
+{
+  "id": "g007",
+  "title": "Foxglove Lanterns",
+  "axiom": "X",
+  "rules": {
+    "X": "F[-GGGG-GP][+GGGG+GL]F[-Y]X",
+    "Y": "F[+FL][-GGP]L",
+    "F": "FG"
+  },
+  "angle": 47,
+  "generations": 4,
+  "colours": {
+    "stem": "cedar",
+    "leaf": "sage",
+    "blossom": "gold"
+  }
+}

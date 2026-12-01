@@ -19,6 +19,7 @@
     "test/**",
     "docs/**",
     "src/**",
+    "thumbs/**",
     "index.html",
     "plants/index.json",
     "package.json",

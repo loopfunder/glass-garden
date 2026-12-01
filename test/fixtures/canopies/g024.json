@@ -1,0 +1,17 @@
+{
+  "id": "g024",
+  "title": "Courtyard Rain Tree",
+  "axiom": "FFX",
+  "rules": {
+    "X": "F[-FY][+FY]FX",
+    "Y": "F[-GYL][+GYL]GY[+GP]",
+    "F": "FG"
+  },
+  "angle": 38,
+  "generations": 5,
+  "colours": {
+    "stem": "cedar",
+    "leaf": "sage",
+    "blossom": "gold"
+  }
+}

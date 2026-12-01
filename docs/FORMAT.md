@@ -7,7 +7,11 @@ expands its grammar under an explicit symbol budget, draws every generation with
 turtle steps, proves it stays inside its bed, reaches the bed's minimum size, genuinely branches,
 uses every declared rule, and is not a copy of a plant already in the conservatory.
 
+The [quality floor](QUALITY.md) gives the numeric requirements, distance measure and passing examples for each tier. The checker reads the slot limits from the base checkout.
+
 ## Example
+
+Bluebell Sprig illustrates the file syntax. The checker reserves its grammar and compares new silhouettes with its mature canopy.
 
 ```json
 {
@@ -127,10 +131,12 @@ lower-case names:
      the normal work budgets. This ignores translation, horizontal mirroring (left-right
      reflection), branch traversal order, leaves/blossoms, colours, and how the rules were written.
 
+9. **Craft and near copies.** The mature trace must reach `min_axes` significant stem directions and `min_foliage_bands` occupied foliage levels. Its canopy distance must reach `min_distance` percent from every accepted plant and Bluebell Sprig. [Quality rules and budgets](QUALITY.md) explain the measurements. Only publication of an exact archived file uses the original limits recorded in the trusted base branch’s `desk/legacy.json`.
+
 ## Checking your plant
 
 ```sh
-node tools/desk-check/local.mjs plants/g004.json
+node tools/desk-check/local.mjs plants/g007.json
 ```
 
 The last line starts with `ACCEPTED:` or `REJECTED:`. The same check runs on your pull request.
@@ -142,7 +148,7 @@ The last line starts with `ACCEPTED:` or `REJECTED:`. The same check runs on you
   generation.
 - To tune height and width cleanly inside a bed, adjust `angle` (wider angles lower height and
   increase spread) or split elongation across two symbols `F` and `G` (for example `F -> FG`,
-  `G -> F` grows at Fibonacci pace rather than doubling every generation!).
+  `G -> F` grows at Fibonacci pace rather than doubling every generation).
 - Place `L` along twigs and `P` at branch tips so every generation builds a clear silhouette when
   visitors step through growth in the conservatory.
 - Read your bed's item file in `desk/items/<id>.json` before you start so you know its exact bed

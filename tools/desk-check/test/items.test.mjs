@@ -8,10 +8,10 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadProject, matchSlot, isSafePath, ITEM_ID_RE } from '../lib/common.mjs';
 import { validateSpec, SPEC_KEYS } from '../plant.mjs';
-import { TIERS } from '../make-items.mjs';
+import { TIERS, buildAllItems } from '../make-items.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const ITEM_KEYS = ['item_id', 'title', 'brief', 'acceptance', 'slot_path', 'check_kind', 'points', 'depends_on', 'spec'].sort();
+const ITEM_KEYS = ['item_id', 'title', 'brief', 'acceptance', 'slot_path', 'check_kind', 'points', 'depends_on', 'spec', 'detail'].sort();
 
 const project = loadProject(join(ROOT, 'desk', 'project.json'));
 const words = JSON.parse(readFileSync(join(ROOT, 'desk', 'words.json'), 'utf8'));
@@ -47,6 +47,7 @@ test('desk/words.json matches the required schema and character limits', () => {
 });
 
 test('there are all 33 item files (g001 to g033: 3 seeds + 30 open items)', () => {
+  assert.deepEqual(items.map(row => row.item), buildAllItems());
   assert.equal(items.length, 33);
   for (let n = 1; n <= 33; n++) {
     const id = `g${String(n).padStart(3, '0')}`;
@@ -80,7 +81,7 @@ for (const { file, item } of items) {
   });
 }
 
-test('tier specs for g004 to g033 match the three-tier schedule (10 each at 10, 20, 30 points)', () => {
+test('tier specs for g004 to g033 match the three-tier schedule (10 beds each at 1, 3, 6 points)', () => {
   const byId = new Map(items.map((i) => [i.item.item_id, i.item]));
   const schedule = [
     [4, 13, TIERS[0]],
@@ -92,7 +93,11 @@ test('tier specs for g004 to g033 match the three-tier schedule (10 each at 10, 
       const id = `g${String(n).padStart(3, '0')}`;
       const item = byId.get(id);
       assert.ok(item, `missing ${id}`);
-      assert.equal(item.title, tier.title, id);
+      assert.equal(item.detail.tier, tier.name, id);
+      assert.ok(item.detail.summary.includes('. '));
+      assert.deepEqual(item.detail.effort, tier.effort);
+      assert.ok(item.detail.needs.every(need => item.brief.includes(need) && item.acceptance.includes(need)));
+      assert.match(item.detail.preview, /^thumbs\/(?:slot-)?g\d{3}\.svg$/);
       assert.equal(item.points, tier.points, id);
       assert.equal(item.check_kind, 'auto', id);
       assert.deepEqual(item.depends_on, [], id);

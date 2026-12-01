@@ -56,11 +56,14 @@ export async function loadConservatory(fetchIndex = fetch) {
       ids.add(entry.id);
       return { ...entry, frames };
     });
-    return { plants, fallback: false };
+    const open = Array.isArray(data.open) ? data.open.filter(slot =>
+      isPlantId(slot?.id) && !ids.has(slot.id) && ['starter','standard','showcase'].includes(slot.tier) &&
+      slot.preview === `thumbs/slot-${slot.id}.svg` && Array.isArray(slot.needs) && slot.effort) : [];
+    return { plants, open, fallback: false };
   } catch {
     return {
       plants: samples.map((sample) => ({ ...sample, frames: buildAllGenerations(sample) })),
-      fallback: true,
+      open: [], fallback: true,
     };
   }
 }
@@ -224,6 +227,7 @@ function initConservatory() {
   const nextPlantBtn = document.getElementById('next-plant');
 
   let plants = [];
+  let open = [];
   let activeIndex = -1;
   let currentGen = 0;
   let timerId = null;
@@ -324,6 +328,19 @@ function initConservatory() {
     const finalFrame = plant.frames[plant.generations];
     statsEl.textContent = `${finalFrame.widthUnits} x ${finalFrame.heightUnits} units in ${plant.bed_width} x ${plant.bed_height} bed · ${finalFrame.uniqueSegments} segments · ${finalFrame.branchPoints} forks · ${finalFrame.tips} tips`;
 
+    const table = document.getElementById('growth-rows');
+    table.replaceChildren();
+    let surge = 1;
+    const added = age => plant.frames[age].uniqueSegments - plant.frames[age-1].uniqueSegments;
+    for (const frame of plant.frames) {
+      const row = el('tr');
+      const age = el('th', null, String(frame.gen));
+      age.scope = 'row';
+      row.append(age, ...[frame.uniqueSegments, frame.branchPoints, frame.tips].map(n => el('td', null, String(n))));
+      table.append(row);
+      if (frame.gen && added(frame.gen) > added(surge)) surge = frame.gen;
+    }
+    document.getElementById('growth-note').textContent = `The largest gain comes at generation ${surge}, with ${added(surge)} new stem segments. The mature crown carries ${finalFrame.leaves.length} leaves and ${finalFrame.blossoms.length} blossoms.`;
     renderGrammarCard(plant);
     prevPlantBtn.disabled = plants.length <= 1;
     nextPlantBtn.disabled = plants.length <= 1;
@@ -365,7 +382,7 @@ function initConservatory() {
     document.getElementById('loading').hidden = true;
     document.getElementById('empty').hidden = n !== 0;
     countEl.textContent = `${n} of 120 beds planted`;
-    const featured = plants.find(plant => plant.id === 'g002') || plants[0];
+    const featured = plants.filter(plant => plant.tier === 'showcase').sort((a,b) => b.frames.at(-1).tips - a.frames.at(-1).tips)[0] ?? plants[0];
     if (featured) {
       for (const id of ['visit', 'seal']) {
         const entry = document.getElementById(id);
@@ -389,7 +406,12 @@ function initConservatory() {
       link.href = `#${plant.id}`;
 
       const thumb = el('div', 'bed-thumb');
-      thumb.append(el('span', 'plate-label', `Fig. ${plant.id.slice(1)}`), createPlantSvg(plant, finalFrame, { compact: true }), el('span', 'corner', '↗'));
+      const image = el('img', 'specimen-thumb');
+      image.src = `./thumbs/${plant.id}.svg`;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.addEventListener('error', () => image.replaceWith(createPlantSvg(plant, finalFrame, { compact: true })), { once: true });
+      thumb.append(image, el('span', 'plate-label', `Fig. ${plant.id.slice(1)}`), el('span', 'corner', '↗'));
       const meta = el('div', 'bed-meta');
       meta.append(
         el('span', 'bed-id', `Bed ${plant.id}`),
@@ -405,6 +427,37 @@ function initConservatory() {
       gridEl.append(li);
     });
   }
+
+  const tierFilter = document.getElementById('tier-filter');
+  function renderOpenBeds() {
+    const list = document.getElementById('slot-grid');
+    const visible = open.filter(slot => tierFilter.value === 'all' || slot.tier === tierFilter.value);
+    document.getElementById('open-beds').hidden = !open.length;
+    document.getElementById('open-count').textContent = `${visible.length} of ${open.length} open beds`;
+    list.replaceChildren();
+    for (const slot of visible) {
+      const card = el('li', 'slot-card');
+      const image = el('img', 'slot-sketch');
+      image.src = `./${slot.preview}`;
+      image.alt = `Suggested silhouette for ${slot.title}`;
+      image.loading = 'lazy';
+      image.width = 160; image.height = 144;
+      const label = el('div', 'slot-label');
+      label.append(el('span','bed-id',`Bed ${slot.id} · ${slot.tier}`), el('h3', null, slot.title),
+        el('span', 'bed-author', `About ${slot.effort.minutes} min · ${slot.effort.model} model`));
+      const head = el('div','slot-head');
+      head.append(image, label);
+      const requirements = el('details');
+      const needs = el('ul');
+      needs.append(...slot.needs.map(need => el('li', null, need)));
+      requirements.append(el('summary', null, 'Bed requirements'), el('p', null, slot.effort.why), needs);
+      const link = el('a', 'slot-join', 'Add this piece with your own agent');
+      link.href = 'https://loopfunder.com/help-build/glass-garden';
+      card.append(head, el('p', null, slot.summary), requirements, link);
+      list.append(card);
+    }
+  }
+  tierFilter.addEventListener('change', renderOpenBeds);
 
   function syncFromHash(focusHeading = false) {
     const raw = location.hash.replace(/^#/, '');
@@ -518,6 +571,8 @@ function initConservatory() {
 
   loadConservatory().then((res) => {
     plants = res.plants;
+    open = res.open;
+    renderOpenBeds();
     messageEl.hidden = !res.fallback;
     renderGallery();
     syncFromHash();

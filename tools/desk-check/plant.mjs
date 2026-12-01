@@ -14,6 +14,7 @@ import { closeSync, constants, fstatSync, openSync, readFileSync, readdirSync, r
 import { join, dirname, basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { canopyProfile, canopyDistance } from './lib/canopy.mjs';
 import { parseStrictJson } from './lib/strict-json.mjs';
 import { finish, safeText, summary, decodeUtf8 } from './lib/common.mjs';
 import {
@@ -39,7 +40,7 @@ export const LIMITS = Object.freeze({
 
 const TOP_KEYS = new Set(['id', 'title', 'author_note', 'axiom', 'rules', 'angle', 'generations', 'colours']);
 const COLOUR_KEYS = ['stem', 'leaf', 'blossom'];
-export const SPEC_KEYS = [
+const ORIGINAL_KEYS = [
   'bed_width',
   'bed_height',
   'min_height',
@@ -51,6 +52,13 @@ export const SPEC_KEYS = [
   'min_rules',
   'min_accents',
 ];
+
+const QUALITY_LIMITS = { min_axes: 12, min_foliage_bands: 8, min_distance: 100 };
+export const SPEC_KEYS = [...ORIGINAL_KEYS, ...Object.keys(QUALITY_LIMITS)];
+// The worked format example remains available for learning and comparison.
+const example = { axiom: 'X', rules: { X: 'F[-FXL][+FXP]FX', F: 'FF' }, angle: 28 };
+const exampleKey = normalizedRulesKey(example);
+const exampleMass = canopyProfile(traceTurtle(expandGenerations(example.axiom, example.rules, 3).strings[3], 28)).mass;
 
 const ID_RE = /^g(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120)$/;
 const PLANT_FILE_RE = /^g(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120)\.json$/;
@@ -126,11 +134,12 @@ function fmtUnits(ticks) {
 }
 
 // Validates an item's `spec` object. Returns null if valid, else a one-line reason.
-export function validateSpec(spec) {
+export function validateSpec(spec, { historical = false } = {}) {
   if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return 'missing or invalid item spec';
   const keys = Object.keys(spec);
-  if (keys.length !== SPEC_KEYS.length || !SPEC_KEYS.every((k) => Object.hasOwn(spec, k))) {
-    return `item spec must have exact keys ${SPEC_KEYS.join(', ')}`;
+  const required = historical ? ORIGINAL_KEYS : SPEC_KEYS;
+  if (keys.length !== required.length || !required.every((k) => Object.hasOwn(spec, k))) {
+    return `item spec must have exact keys ${required.join(', ')}`;
   }
   if (!Number.isInteger(spec.bed_width) || spec.bed_width < 10 || spec.bed_width > 120) {
     return 'item spec bed_width must be an integer from 10 to 120';
@@ -161,6 +170,13 @@ export function validateSpec(spec) {
   }
   if (!Number.isInteger(spec.min_accents) || spec.min_accents < 0 || spec.min_accents > LIMITS.maxDrawnAccents) {
     return `item spec min_accents must be an integer from 0 to ${LIMITS.maxDrawnAccents}`;
+  }
+  if (!historical) {
+    for (const [key, max] of Object.entries(QUALITY_LIMITS)) {
+      if (!Number.isInteger(spec[key]) || spec[key] < 1 || spec[key] > max) {
+        return `item spec ${key} must be an integer from 1 to ${max}`;
+      }
+    }
   }
   return null;
 }
@@ -301,6 +317,7 @@ export function loadExistingKeys(dir, { skipName } = {}) {
       if (!traced.ok) continue;
       out.push({
         name,
+        mass: canopyProfile(traced).mass,
         rulesKey: normalizedRulesKey(p),
         shapeKey: drawnShapeKey(traced),
         grammar: p,
@@ -355,6 +372,7 @@ export function checkPlant(text, {
   expectedId,
   spec,
   existing,
+  historical = false,
   maxSymbols = LIMITS.maxSymbols,
   maxDrawnSegments = LIMITS.maxDrawnSegments,
   maxDrawnAccents = LIMITS.maxDrawnAccents,
@@ -363,7 +381,7 @@ export function checkPlant(text, {
   const errors = [...parsed.errors];
   const done = (stats = null) => ({ ok: errors.length === 0, errors, stats });
 
-  const specErr = validateSpec(spec);
+  const specErr = validateSpec(spec, { historical });
   if (specErr) {
     errors.push(specErr);
     return done();
@@ -483,6 +501,20 @@ export function checkPlant(text, {
   if (final.uniqueAccents < spec.min_accents) {
     errors.push(`plant has ${final.uniqueAccents} distinct leaf/blossom positions, this bed requires at least ${spec.min_accents}`);
   }
+  const profile = historical ? null : canopyProfile(final);
+  if (profile) {
+    if (normalizedRulesKey({ ...plant, angle: 28 }) === exampleKey) {
+      errors.push('0 branching-pattern changes from the format example, this bed needs an original grammar');
+    }
+    stats.axes = profile.axes;
+    stats.foliage_bands = profile.bands;
+    if (profile.axes < spec.min_axes) {
+      errors.push(`${profile.axes} stem directions with two or more segments, this bed needs at least ${spec.min_axes}`);
+    }
+    if (profile.bands < spec.min_foliage_bands) {
+      errors.push(`foliage in ${profile.bands} of eight height bands, this bed needs at least ${spec.min_foliage_bands}`);
+    }
+  }
   if (errors.length > 0) return done(stats);
 
   // Every declared rule must visibly affect the final plant.
@@ -516,6 +548,18 @@ export function checkPlant(text, {
     }
   }
 
+  if (profile) {
+    const references = [{ name: 'the format example', mass: exampleMass }, ...(existing ?? [])];
+    for (const entry of references) {
+      if (!entry.mass) continue;
+      const distance = canopyDistance(profile.mass, entry.mass);
+      if (distance < spec.min_distance) {
+        errors.push(`canopy distance from ${safeText(entry.name, 40)} is ${(Math.floor(distance * 100) / 100).toFixed(2)}%, this bed needs at least ${spec.min_distance}%. Change the placement of the main boughs`);
+        break;
+      }
+    }
+  }
+
   return done(stats);
 }
 
@@ -537,6 +581,10 @@ export function reportMarkdown(itemId, r) {
     lines.push(`| branch forks | ${r.stats.branch_points} |`);
     lines.push(`| branch tips | ${r.stats.tips} |`);
     lines.push(`| leaves & blossoms | ${r.stats.accents} (${r.stats.leaves}L, ${r.stats.blossoms}P) |`);
+    if (r.stats.axes !== undefined) {
+      lines.push(`| significant stem directions | ${r.stats.axes} |`);
+      lines.push(`| occupied foliage bands | ${r.stats.foliage_bands} / 8 |`);
+    }
     lines.push(`| bytes | ${r.stats.bytes} / ${LIMITS.maxBytes} |`);
   }
   for (const e of r.errors.slice(0, 20)) lines.push(`- ${safeText(e)}`);

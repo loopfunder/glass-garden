@@ -1,0 +1,16 @@
+{
+  "id": "g007",
+  "title": "Bell Ladder",
+  "axiom": "X",
+  "rules": {
+    "X": "FFF[-GGGGL][+GGGGP]FX",
+    "F": "FG"
+  },
+  "angle": 65,
+  "generations": 3,
+  "colours": {
+    "stem": "cedar",
+    "leaf": "sage",
+    "blossom": "gold"
+  }
+}

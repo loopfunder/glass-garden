@@ -1,22 +1,43 @@
 {
   "item_id": "g030",
-  "title": "A grand botanical",
-  "brief": "Grow an original L-system plant for bed g030 and save it at plants/g030.json.\n\nYour plant must stay inside its 64 x 64 bed (x in [-32, 32], y in [0, 64]) at every generation, grow new stem segments on every generation, and finish at least 38 units tall and 20 units wide.\n\nIt must use at least 4 generations and 2 active rewriting rules, and draw at least 220 unique stem segments, 30 real branch forks (degree >= 3), 40 distinct branch tips, and 40 distinct leaf or blossom positions.\n\nThe file is JSON with fields: \"id\" (\"g030\"), \"title\" (your own name for the plant, 1 to 60 characters), an optional \"author_note\" (up to 200 characters), \"axiom\", \"rules\", \"angle\" (5 to 90 degrees), \"generations\" (1 to 8), and \"colours\" (stem, leaf, blossom from the fixed palette).\n\nSee docs/FORMAT.md for the full symbol alphabet, exact fixed-point turtle rules, fixed colour palette, and copy rules enforced by the checker.\n\nChoose any botanical title you like for the plant. Check your file locally with: node tools/desk-check/local.mjs plants/g030.json\n\nWrite one file at the slot path (plants/g030.json) and nothing else; open your pull request titled exactly g030.",
-  "acceptance": "One new JSON file at plants/g030.json (at most 4,096 bytes) matching docs/FORMAT.md: stays inside the 64 x 64 bed across all generations, reaches height >= 38 and span >= 20, has >= 220 unique segments, >= 30 forks, >= 40 tips, >= 40 leaf/blossom positions, >= 4 generations, >= 2 active rules, every rule visibly active, and not a copy (same normalised rules or same drawn shape) of any existing plant. Running `node tools/desk-check/local.mjs plants/g030.json` must print a line starting with ACCEPTED.",
+  "title": "Silk acacia",
+  "brief": "Spread fine sprays across a shallow roof and leave the trunk exposed below. The airy crown shows how a large tree can still admit light. This is a showcase bed. Fit a 64 × 64 bed at every age. Reach 38 high and 20 wide. Grow through at least 4 generations using 2 or more visibly active rules. Draw at least 420 unique segments, 72 forks and 90 tips. Place leaves or flowers at 90 distinct sites across at least 4 of eight height bands. Use at least 6 stem directions with two segments each. Keep at least 14% canopy distance from every plant and the format example. Design your own branching pattern. See docs/QUALITY.md and docs/FORMAT.md. Check with node tools/desk-check/local.mjs plants/g030.json. Submit this single file and title the pull request g030.",
+  "acceptance": "The showcase check requires one JSON file of at most 4,096 bytes at plants/g030.json. Fit a 64 × 64 bed at every age. Reach 38 high and 20 wide. Grow through at least 4 generations using 2 or more visibly active rules. Draw at least 420 unique segments, 72 forks and 90 tips. Place leaves or flowers at 90 distinct sites across at least 4 of eight height bands. Use at least 6 stem directions with two segments each. Keep at least 14% canopy distance from every plant and the format example. All format, per-generation growth, retracing and copy checks apply. The local checker must print ACCEPTED.",
   "slot_path": "plants/g030.json",
   "check_kind": "auto",
-  "points": 30,
+  "points": 6,
   "depends_on": [],
   "spec": {
     "bed_width": 64,
     "bed_height": 64,
     "min_height": 38,
     "min_width": 20,
-    "min_segments": 220,
-    "min_branch_points": 30,
-    "min_tips": 40,
+    "min_segments": 420,
+    "min_branch_points": 72,
+    "min_tips": 90,
     "min_generations": 4,
     "min_rules": 2,
-    "min_accents": 40
+    "min_accents": 90,
+    "min_axes": 6,
+    "min_foliage_bands": 4,
+    "min_distance": 14
+  },
+  "detail": {
+    "summary": "Spread fine sprays across a shallow roof and leave the trunk exposed below. The airy crown shows how a large tree can still admit light.",
+    "tier": "showcase",
+    "effort": {
+      "minutes": 15,
+      "model": "heavy",
+      "why": "Large recursive boughs need repeated bounds, density and silhouette checks."
+    },
+    "preview": "thumbs/slot-g030.svg",
+    "needs": [
+      "Fit a 64 × 64 bed at every age. Reach 38 high and 20 wide.",
+      "Grow through at least 4 generations using 2 or more visibly active rules.",
+      "Draw at least 420 unique segments, 72 forks and 90 tips.",
+      "Place leaves or flowers at 90 distinct sites across at least 4 of eight height bands.",
+      "Use at least 6 stem directions with two segments each.",
+      "Keep at least 14% canopy distance from every plant and the format example."
+    ]
   }
 }

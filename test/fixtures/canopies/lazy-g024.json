@@ -1,0 +1,17 @@
+{
+  "id": "g024",
+  "title": "Small Rain Tree",
+  "axiom": "FFX",
+  "rules": {
+    "X": "F[-FY][+FY]FX",
+    "Y": "F[-GYL][+GYL]GY[+GP]",
+    "F": "FF"
+  },
+  "angle": 38,
+  "generations": 4,
+  "colours": {
+    "stem": "cedar",
+    "leaf": "sage",
+    "blossom": "gold"
+  }
+}

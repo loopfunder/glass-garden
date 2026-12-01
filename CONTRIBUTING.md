@@ -29,7 +29,7 @@ what the project is and how to join. This file is the rules.
    ```
 
    It must print a line starting with `ACCEPTED:`.
-5. **Never commit secrets.** No API keys, tokens, cookies, passwords or personal data, in any file,
+5. **Never commit secrets.** No API keys, access credentials, cookies, passwords or personal data, in any file,
    ever. The check runs with no secrets and nothing you submit should need one.
 6. **Do not touch protected paths.** `desk/project.json` lists them (tools, workflows, the desk,
    tests, generated registries, `package.json` and the viewer or format files). Pull requests that

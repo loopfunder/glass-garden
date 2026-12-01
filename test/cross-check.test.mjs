@@ -9,7 +9,7 @@
 //     and rejected cases
 //   - hand-made adversarial cases for every rejection rule.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkPlant, loadSpec } from '../tools/desk-check/plant.mjs';
 import { UNIT, SIN_Q1, normalizedRulesKey, drawnShapeKey } from '../tools/desk-check/lib/lsystem.mjs';
@@ -252,11 +252,9 @@ test('reference trig table matches SIN_Q1 for all 91 first-quadrant degrees', ()
 test('every seed plant agrees across checker, reference implementation, and browser src/engine.js', () => {
   const plantsDir = new URL('../plants/', import.meta.url);
   const specsDir = new URL('../desk/items/', import.meta.url);
-  const names = readdirSync(plantsDir).filter((n) => /^g[0-9]{3}\.json$/.test(n)).sort();
-  assert.ok(names.length >= 3);
-
-  for (const name of names) {
-    const id = name.replace(/\.json$/, '');
+  const { seedIds } = JSON.parse(readFileSync(new URL('../desk/kit.json', import.meta.url)));
+  for (const id of seedIds) {
+    const name = `${id}.json`;
     const text = readFileSync(new URL(name, plantsDir), 'utf8');
     const plant = JSON.parse(text);
     const spec = loadSpec(specsDir.pathname, id);
@@ -299,7 +297,7 @@ test('checker and independent reference agree on 400 generated random L-systems 
   for (let i = 0; i < total; i++) {
     const plant = randomPlant(rand);
     const text = JSON.stringify(plant);
-    const got = checkPlant(text, { expectedId: 'g004', spec: smallSpec, existing: [] });
+    const got = checkPlant(text, { historical: true, expectedId: 'g004', spec: smallSpec, existing: [] });
     const expected = refJudge(plant, smallSpec);
     assert.equal(
       got.ok,
@@ -366,7 +364,7 @@ test('hand-made adversarial cases for every rejection rule agree between checker
   ];
 
   for (const [label, plant] of adversarial) {
-    const got = checkPlant(JSON.stringify(plant), { expectedId: 'g004', spec, existing: [] });
+    const got = checkPlant(JSON.stringify(plant), { historical: true, expectedId: 'g004', spec, existing: [] });
     const expected = refJudge(plant, spec);
     assert.equal(got.ok, false, `checker should reject: ${label}`);
     assert.equal(expected, false, `reference should reject: ${label}`);

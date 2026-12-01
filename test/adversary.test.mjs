@@ -11,7 +11,8 @@ import { drawnShapeKey, expandGenerations, normalizedRulesKey, stepDelta, traceT
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
-const tierOne = read('desk/items/g004.json').spec;
+// Fixed original floor for the independent original-format oracle.
+const tierOne = read('desk/legacy.json').g004.spec;
 const witness = {
   id: 'g004', title: 'Bluebell Sprig', axiom: 'X', rules: { X: 'F[-FXL][+FXP]FX', F: 'FF' },
   angle: 28, generations: 3, colours: { stem: 'bamboo', leaf: 'jade', blossom: 'sky' },
@@ -22,7 +23,7 @@ const roomy = {
   min_branch_points: 1, min_tips: 2, min_generations: 1, min_rules: 1, min_accents: 0,
 };
 const evaluate = (plant, overrides) => checkPlant(JSON.stringify(plant), {
-  expectedId: plant.id, spec: tierOne, ...overrides,
+  historical: true, expectedId: plant.id, spec: tierOne, ...overrides,
 });
 
 function referenceExpansion(plant, omitted, ceiling) {
@@ -144,7 +145,7 @@ test('independent ancestry and coordinate model agrees with 1,250 generated judg
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return (state >>> 10) % n;
   };
-  const actualSeeds = loadExistingKeys(join(root, 'plants'));
+  const actualSeeds = loadExistingKeys(join(root, 'plants')).filter(entry => seeds.some(seed => entry.name === seed.id + '.json'));
   const shapeOnly = actualSeeds.map(({ name, shapeKey, grammar, growth }) => ({ name, shapeKey, grammar, growth }));
   function shapeAtAge(seed, generations) {
     const growth = referenceExpansion({ ...seed, generations }, null, 20000);
@@ -210,7 +211,7 @@ test('all 360 headings match independently rounded sine and cosine', () => {
 
 test('seed copies cannot hide at another age behind neutral turns or nested wrappers', () => {
   const seed = seeds[1];
-  const existing = loadExistingKeys(join(root, 'plants'));
+  const existing = loadExistingKeys(join(root, 'plants')).filter(entry => seeds.some(seed => entry.name === seed.id + '.json'));
   const arms = [
     { ...seed.rules, X: seed.rules.X.replace('F', 'F' + '+'.repeat(15)) },
     { ...seed.rules, X: seed.rules.X.replace('[-FXL]', '[[-FXL]]') },
@@ -233,7 +234,7 @@ test('normalisation preserves turns that can affect later stem motion', () => {
 test('turn subdivision and redundant final branch scopes cannot disguise a seed at another age', () => {
   const seed = seeds[1];
   const plant = { ...seed, id: witness.id, generations: 3 };
-  const existing = loadExistingKeys(join(root, 'plants'));
+  const existing = loadExistingKeys(join(root, 'plants')).filter(entry => seeds.some(seed => entry.name === seed.id + '.json'));
   const split = { ...plant, angle: 12, rules: { ...plant.rules, X: plant.rules.X.replace(/[+-]/g, (c) => c + c) } };
   const nested = { ...plant, rules: { ...plant.rules, X: plant.rules.X.replace('[-FXL]', '[-[FXL]]') } };
   for (const copy of [split, nested]) {
@@ -256,7 +257,7 @@ test('normalisation drops leaf-only wrapper chains and sorts adjacent independen
 test('splitting one production across equivalent symbols cannot disguise an exact seed copy', () => {
   const seed = seeds[1];
   const plant = { ...seed, id: witness.id, generations: 3 };
-  const existing = loadExistingKeys(join(root, 'plants'));
+  const existing = loadExistingKeys(join(root, 'plants')).filter(entry => seeds.some(seed => entry.name === seed.id + '.json'));
   for (const rules of [
     { ...plant.rules, F: 'FG', G: 'GF' },
     { ...plant.rules, X: plant.rules.X.replaceAll('X', 'Y'), Y: plant.rules.X },
@@ -270,7 +271,7 @@ test('splitting one production across equivalent symbols cannot disguise an exac
 test('copy checking recognizes the same shape at the candidate age, including branch-state equivalents', (t) => {
   const seed = seeds[1];
   const atAgeThree = { ...seed, id: witness.id, generations: 3 };
-  const existing = loadExistingKeys(join(root, 'plants'));
+  const existing = loadExistingKeys(join(root, 'plants')).filter(entry => seeds.some(seed => entry.name === seed.id + '.json'));
   const patterns = [
     { ...atAgeThree, axiom: '[X]' },
     { ...atAgeThree, rules: { ...seed.rules, X: seed.rules.X.slice(0, -1) + '[X]' } },
@@ -317,7 +318,7 @@ test('whole-number fields reject fractions rounded to integers and accept long e
     assert.match(parsePlantData(raw(key, number)).errors.join(' '), /whole number/);
   }
   for (const number of [`28.${'0'.repeat(110)}`, '2.8e1', `28${'0'.repeat(400)}e-400`]) {
-    assert.equal(checkPlant(raw('angle', number), { spec: tierOne }).ok, true, number);
+    assert.equal(checkPlant(raw('angle', number), { historical: true, spec: tierOne }).ok, true, number);
   }
 });
 
@@ -414,8 +415,8 @@ test('a real tier-three file can pass near all three work budgets', () => {
     ...witness, id: 'g024', axiom: 'X'.repeat(16), angle: 90, generations: 4,
     rules: { X: 'F[+GGGGL][+GGGGL][-GGGGP][-GGGGP]' + 'L'.repeat(14) + 'X', G: 'GGLYYYY' },
   };
-  const spec = read('desk/items/g024.json').spec;
-  const existing = loadExistingKeys(join(root, 'plants'));
+  const spec = read('desk/legacy.json').g003.spec;
+  const existing = loadExistingKeys(join(root, 'plants')).filter(entry => seeds.some(seed => entry.name === seed.id + '.json'));
   const r = evaluate(plant, { spec, existing });
   assert.equal(r.ok, true, r.errors.join('; '));
   assert.equal(r.stats.symbols, 19920);
@@ -432,8 +433,8 @@ test('file and field boundaries preserve valid submissions and reject one over',
   const unicode = { ...witness, title: '🪴'.repeat(60), author_note: 'é'.repeat(200) };
   const unpadded = JSON.stringify(unicode);
   const atLimit = unpadded + ' '.repeat(4096 - Buffer.byteLength(unpadded));
-  assert.equal(checkPlant(atLimit, { spec: tierOne }).ok, true);
-  assert.match(checkPlant(atLimit + ' ', { spec: tierOne }).errors[0], /too large/);
+  assert.equal(checkPlant(atLimit, { historical: true, spec: tierOne }).ok, true);
+  assert.match(checkPlant(atLimit + ' ', { historical: true, spec: tierOne }).errors[0], /too large/);
   assert.match(evaluate({ ...unicode, title: unicode.title + 'x' }).errors[0], /60 characters/);
   assert.match(evaluate({ ...unicode, author_note: unicode.author_note + 'x' }).errors[0], /200 characters/);
   assert.equal(evaluate({ ...witness, title: 'A', author_note: '' }).ok, true);

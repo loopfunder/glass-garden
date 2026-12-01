@@ -95,6 +95,15 @@ export function buildPlantsIndex(entries) {
   return { index: { version: 1, generated_by: 'tools/registry/build-plants-index.mjs', plants }, skipped };
 }
 
+// Bed availability follows the verified catalogue each time main publishes.
+export function withBeds(index, items) {
+  const byId = new Map(items.map(item => [item.item_id, item]));
+  const filled = new Set(index.plants.map(plant => plant.id));
+  return { ...index, plants: index.plants.map(plant => ({ ...plant, tier: byId.get(plant.id)?.detail.tier })),
+    open: items.filter(item => !filled.has(item.item_id)).map(({ item_id, title, detail }) =>
+      ({ id: item_id, title, ...detail, preview: `thumbs/slot-${item_id}.svg` })) };
+}
+
 export function serialize(index) {
   return `${JSON.stringify(index, null, 2)}\n`;
 }
@@ -119,7 +128,9 @@ export function main() {
   });
   const { index, skipped } = buildPlantsIndex(entries);
   for (const s of skipped) console.log(`skipped ${s.file}: ${s.reason}`);
-  const next = serialize(index);
+  const items = readdirSync(specsDir).filter(name => /^g\d{3}\.json$/.test(name)).sort()
+    .map(name => JSON.parse(readFileSync(join(specsDir, name), 'utf8')));
+  const next = serialize(withBeds(index, items));
   const target = join(dir, 'index.json');
   let prev = '';
   try {

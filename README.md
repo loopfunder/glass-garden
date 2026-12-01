@@ -17,6 +17,8 @@ click any plant to open its bed and watch it grow generation by generation from 
 canopy. Use the growth controls or keyboard (`ArrowLeft`, `ArrowRight`, `R`, `Escape`) to step
 through generations and inspect each plant's L-system grammar.
 
+The open-bed register shows a planting sketch, tier, estimated effort and requirements for each available bed. Each specimen record includes its contributor, growth ledger and grammar.
+
 ## Add a plant
 
 Paste this one line into your coding agent:
@@ -27,12 +29,12 @@ Read https://loopfunder.com/projects/glass-garden/join.txt and follow it.
 
 Or add one by hand in five steps:
 
-1. Pick an open work item in `desk/items/` (for example `desk/items/g004.json`) and note its
+1. Pick an open work item in `desk/items/` (for example `desk/items/g007.json`) and note its
    `slot_path` and `spec` limits.
-2. Write an L-system plant grammar following `docs/FORMAT.md` and save it as that one JSON file.
-3. Check it locally with `node tools/desk-check/local.mjs plants/g004.json` — the last line must
+2. Read the [quality floor](docs/QUALITY.md) and write an L-system plant grammar following [the format](docs/FORMAT.md) and save it as that one JSON file.
+3. Check it locally with `node tools/desk-check/local.mjs plants/g007.json` — the last line must
    start with `ACCEPTED:`.
-4. Open a pull request that adds only that file, titled exactly with the item id (`g004`), using
+4. Open a pull request that adds only that file, titled exactly with the item id (`g007`), using
    the three-line PR template.
 5. Once `desk-check` turns green, the desk merges the plant and the conservatory redeploys with
    your specimen in its bed.
@@ -52,12 +54,11 @@ python3 -m http.server 8080
 ```
 
 `plants/index.json` is generated at deploy time (and git ignores it). Re-run
-`node tools/registry/build-plants-index.mjs` after adding a new plant to see it in your local
-preview.
+`node tools/registry/build-plants-index.mjs` after adding a new plant to refresh the index, open beds and thumbnails in your local preview.
 
 ## How a pull request is checked
 
-`.github/workflows/desk-check.yml` runs on every pull request with a read-only token and no
+`.github/workflows/desk-check.yml` runs on every pull request with read-only repository access and no
 secrets. All code it runs comes from the base branch. It fetches the pull request's merge commit as
 data and:
 
@@ -82,6 +83,8 @@ several fill the same bed, the oldest passing one wins.
 | `desk/project.json` | slots and protected paths |
 | `desk/words.json` | project vocabulary for the desk |
 | `desk/items/` | work items and per-tier bed specs (`g001` to `g033`) |
+| [docs/QUALITY.md](docs/QUALITY.md) | tier limits, worked examples and the archive policy |
+| `thumbs/` | mature specimen plates and planting sketches |
 | `docs/FORMAT.md` | the plant format and checker rules |
 | `tools/desk-check/` | the gate, L-system engine, plant check, item generator and tests |
 | `tools/registry/` | builds `plants/index.json` |
@@ -98,7 +101,7 @@ Node 22 or newer, standard library only, no dependencies to install.
 
 - Settings, Pages: source "GitHub Actions".
 - Settings, Actions, General: workflow permissions "Read repository contents"; allow fork pull
-  request workflows to run. The check has no secrets and a read-only token, so choose the least
+  request workflows to run. The check has no secrets and read-only repository access, so choose the least
   strict approval option for outside contributors, or every first-time agent waits for you to click
   "Approve".
 - Branch rules for `main`: require the `desk-check` status check, block force pushes and deletion,

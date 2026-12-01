@@ -12,7 +12,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SPECS_DIR = join(ROOT, 'desk', 'items');
 const PLANTS_DIR = join(ROOT, 'plants');
 
-const TIER1_SPEC = loadSpec(SPECS_DIR, 'g004');
+const TIER1_SPEC = JSON.parse(readFileSync(join(ROOT, 'desk/legacy.json'))).g004.spec;
 const TIER2_SPEC = loadSpec(SPECS_DIR, 'g014');
 const TIER3_SPEC = loadSpec(SPECS_DIR, 'g024');
 
@@ -41,19 +41,21 @@ test('all three seed plants pass against their specs and each other', () => {
   for (const id of ['g001', 'g002', 'g003']) {
     const text = readFileSync(join(PLANTS_DIR, `${id}.json`), 'utf8');
     const spec = loadSpec(SPECS_DIR, id);
-    const existing = loadExistingKeys(PLANTS_DIR, { skipName: `${id}.json` });
+    const existing = loadExistingKeys(PLANTS_DIR, { skipName: `${id}.json` }).filter(e => /^g00[123]\./.test(e.name));
     const res = checkPlant(text, { expectedId: id, spec, existing });
     assert.equal(res.ok, true, `${id}: ${res.errors.join('; ')}`);
   }
 });
 
-test('the documented example in docs/FORMAT.md passes against g004 spec and existing seeds', () => {
+test('the format example is valid data and is reserved by the current starter floor', () => {
   const md = readFileSync(join(ROOT, 'docs', 'FORMAT.md'), 'utf8');
   const match = md.match(/```json\n([\s\S]*?)\n```/);
   assert.ok(match, 'FORMAT.md must have a JSON example');
-  const existing = loadExistingKeys(PLANTS_DIR);
-  const res = checkPlant(match[1], { expectedId: 'g004', spec: TIER1_SPEC, existing });
+  const existing = loadExistingKeys(PLANTS_DIR).filter(e => /^g00[123]\./.test(e.name));
+  const res = checkPlant(match[1], { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing });
   assert.equal(res.ok, true, res.errors.join('; '));
+  const today = checkPlant(match[1], { spec: loadSpec(SPECS_DIR, 'g007'), existing });
+  assert.match(today.errors.join(' '), /format example/);
 });
 
 test('rejects malformed JSON, duplicate keys, forbidden keys, oversized files and URLs', () => {
@@ -68,7 +70,7 @@ test('rejects malformed JSON, duplicate keys, forbidden keys, oversized files an
     JSON.stringify(validPlant({ author_note: 'a'.repeat(4100) })),
   ];
   for (const text of badTexts) {
-    const res = checkPlant(text, { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+    const res = checkPlant(text, { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
     assert.equal(res.ok, false, text.slice(0, 60));
   }
 });
@@ -95,7 +97,7 @@ test('rejects unknown keys, mismatched id, bad text, bad colours, bad angle and 
     [validPlant({ rules: { X: 'X' } }), /identity rule/],
   ];
   for (const [plant, pattern] of cases) {
-    const res = checkPlant(JSON.stringify(plant), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+    const res = checkPlant(JSON.stringify(plant), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
     assert.equal(res.ok, false);
     assert.match(res.errors.join(' | '), pattern);
   }
@@ -110,7 +112,7 @@ test('rejects unbalanced brackets, empty brackets, unknown symbols and oversized
     [validPlant({ rules: { X: 'F'.repeat(49), F: 'FF' } }), /max 48/],
   ];
   for (const [plant, pattern] of cases) {
-    const res = checkPlant(JSON.stringify(plant), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+    const res = checkPlant(JSON.stringify(plant), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
     assert.equal(res.ok, false);
     assert.match(res.errors.join(' | '), pattern);
   }
@@ -118,18 +120,18 @@ test('rejects unbalanced brackets, empty brackets, unknown symbols and oversized
 
 test('rejects symbol budget bomb, segment budget bomb, accent budget bomb and stack depth bomb', () => {
   const symBomb = validPlant({ axiom: 'F', rules: { F: 'FFFFFFFFFFFF' }, generations: 8 });
-  const rSym = checkPlant(JSON.stringify(symBomb), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rSym = checkPlant(JSON.stringify(symBomb), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rSym.ok, false);
   assert.match(rSym.errors[0], /too large to verify.*symbol budget/);
 
   const segBomb = validPlant({ axiom: 'F', rules: { F: 'FFFFF[+FF][-FF]' }, generations: 4 });
-  const rSeg = checkPlant(JSON.stringify(segBomb), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rSeg = checkPlant(JSON.stringify(segBomb), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rSeg.ok, false);
   assert.match(rSeg.errors[0], /too large to verify.*segment budget|exceeds the bed height/);
 
   const accBomb = validPlant({ axiom: 'X', rules: { X: 'F[+LLLLLLLLLL][-LLLLLLLLLL]X', F: 'F' }, generations: 3 });
   // Ensure explicit low accent budget triggers cleanly
-  const rAcc = checkPlant(JSON.stringify(accBomb), { expectedId: 'g004', spec: TIER1_SPEC, existing: [], maxDrawnAccents: 10 });
+  const rAcc = checkPlant(JSON.stringify(accBomb), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [], maxDrawnAccents: 10 });
   assert.equal(rAcc.ok, false);
   assert.match(rAcc.errors[0], /accent budget|identity rule/);
 
@@ -138,7 +140,7 @@ test('rejects symbol budget bomb, segment budget bomb, accent budget bomb and st
     rules: { X: '[[[[[[[[[FX]]]]]]]]]', F: 'F[+FL][-FL]' },
     generations: 4,
   });
-  const rDepth = checkPlant(JSON.stringify(depthBomb), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rDepth = checkPlant(JSON.stringify(depthBomb), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rDepth.ok, false);
   assert.match(rDepth.errors[0], /nesting depth/);
 });
@@ -151,7 +153,7 @@ test('rejects plants that dip below soil, exceed bed height, or breach left/righ
     angle: 90,
     generations: 2,
   });
-  const rUnder = checkPlant(JSON.stringify(underground), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rUnder = checkPlant(JSON.stringify(underground), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rUnder.ok, false);
   assert.match(rUnder.errors[0], /soil line/);
 
@@ -161,7 +163,7 @@ test('rejects plants that dip below soil, exceed bed height, or breach left/righ
     rules: { X: 'F[-FXL][+FXP]FX', F: 'FFF' },
     generations: 4,
   });
-  const rTall = checkPlant(JSON.stringify(tooTall), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rTall = checkPlant(JSON.stringify(tooTall), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rTall.ok, false);
   assert.match(rTall.errors[0], /bed height/);
 
@@ -172,7 +174,7 @@ test('rejects plants that dip below soil, exceed bed height, or breach left/righ
     angle: 90,
     generations: 2,
   });
-  const rWide = checkPlant(JSON.stringify(tooWide), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rWide = checkPlant(JSON.stringify(tooWide), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rWide.ok, false);
   assert.match(rWide.errors[0], /bed walls/);
 });
@@ -185,7 +187,7 @@ test('rejects single stems, zig-zags without forks, retracing spam, leaf piles a
     angle: 60,
     generations: 5,
   });
-  const rZig = checkPlant(JSON.stringify(zigzag), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rZig = checkPlant(JSON.stringify(zigzag), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rZig.ok, false);
   assert.match(rZig.errors.join(' | '), /does not branch enough/);
   assert.match(rZig.errors.join(' | '), /too few branch tips/);
@@ -197,7 +199,7 @@ test('rejects single stems, zig-zags without forks, retracing spam, leaf piles a
     angle: 90,
     generations: 2,
   });
-  const rRetrace = checkPlant(JSON.stringify(retracer), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rRetrace = checkPlant(JSON.stringify(retracer), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rRetrace.ok, false);
   assert.match(rRetrace.errors.join(' | '), /retracing|soil line|bed walls|short|narrow|branch/);
 
@@ -208,7 +210,7 @@ test('rejects single stems, zig-zags without forks, retracing spam, leaf piles a
     angle: 90,
     generations: 2,
   });
-  const rExact = checkPlant(JSON.stringify(exactRetrace), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rExact = checkPlant(JSON.stringify(exactRetrace), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rExact.ok, false);
 
   // Leaf pile at one spot: 20 L's at root count as only 1 accent!
@@ -218,7 +220,7 @@ test('rejects single stems, zig-zags without forks, retracing spam, leaf piles a
     angle: 28,
     generations: 3,
   });
-  const rPile = checkPlant(JSON.stringify(leafPile), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rPile = checkPlant(JSON.stringify(leafPile), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rPile.ok, false);
   assert.match(rPile.errors.join(' | '), /leaf\/blossom positions/);
 });
@@ -236,7 +238,7 @@ test('rejects non-growing generations, dummy cycling rules, unused rules and inv
     rules: { A: 'BF[+FL][-FL]', B: 'A' },
     generations: 3,
   });
-  const rNoGrow = checkPlant(JSON.stringify(noGrowth), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rNoGrow = checkPlant(JSON.stringify(noGrowth), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rNoGrow.ok, false);
   assert.match(rNoGrow.errors.join(' | '), /does not grow new stem segments|short|narrow|segments/);
 
@@ -244,7 +246,7 @@ test('rejects non-growing generations, dummy cycling rules, unused rules and inv
   const unused = validPlant({
     rules: { X: 'F[-FXL][+FXP]FX', F: 'FF', Y: 'F[+FL]' },
   });
-  const rUnused = checkPlant(JSON.stringify(unused), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rUnused = checkPlant(JSON.stringify(unused), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rUnused.ok, false);
   assert.match(rUnused.errors[0], /rule "Y" never fires/);
 
@@ -253,7 +255,7 @@ test('rejects non-growing generations, dummy cycling rules, unused rules and inv
     axiom: 'XA',
     rules: { X: 'F[-FXL][+FXP]FX', F: 'FF', A: 'B' },
   });
-  const rFiller = checkPlant(JSON.stringify(filler), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rFiller = checkPlant(JSON.stringify(filler), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rFiller.ok, false);
   assert.match(rFiller.errors[0], /rule "A" has no visible effect/);
 
@@ -262,13 +264,13 @@ test('rejects non-growing generations, dummy cycling rules, unused rules and inv
     axiom: 'XA',
     rules: { X: 'F[-FXL][+FXP]FX', F: 'FF', A: '+-' },
   });
-  const rCancel = checkPlant(JSON.stringify(cancelFiller), { expectedId: 'g004', spec: TIER1_SPEC, existing: [] });
+  const rCancel = checkPlant(JSON.stringify(cancelFiller), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: [] });
   assert.equal(rCancel.ok, false);
   assert.match(rCancel.errors[0], /rule "A" has no visible effect/);
 });
 
 test('rejects copies by normalised rules (renamed, mirrored, leaf-swapped, different gen) AND by drawn shape (angle subdivision)', () => {
-  const seedKeys = loadExistingKeys(PLANTS_DIR);
+  const seedKeys = loadExistingKeys(PLANTS_DIR).filter(e => /^g00[123]\./.test(e.name));
 
   // Copy of g001 with renamed symbol G, mirrored turns, different colours & title
   const renamedCopy = validPlant({
@@ -277,7 +279,7 @@ test('rejects copies by normalised rules (renamed, mirrored, leaf-swapped, diffe
     angle: 28,
     generations: 2,
   });
-  const r1 = checkPlant(JSON.stringify(renamedCopy), { expectedId: 'g004', spec: TIER1_SPEC, existing: seedKeys });
+  const r1 = checkPlant(JSON.stringify(renamedCopy), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: seedKeys });
   assert.equal(r1.ok, false);
   assert.match(r1.errors[0], /same normalised rules as plants\/g001\.json/);
 
@@ -288,7 +290,7 @@ test('rejects copies by normalised rules (renamed, mirrored, leaf-swapped, diffe
     angle: 24,
     generations: 3,
   });
-  const r2 = checkPlant(JSON.stringify(diffGenCopy), { expectedId: 'g004', spec: TIER1_SPEC, existing: seedKeys });
+  const r2 = checkPlant(JSON.stringify(diffGenCopy), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: seedKeys });
   assert.equal(r2.ok, false);
   assert.match(r2.errors[0], /same normalised rules as plants\/g002\.json/);
 
@@ -300,7 +302,7 @@ test('rejects copies by normalised rules (renamed, mirrored, leaf-swapped, diffe
     generations: 2,
   });
   const shapeOnly = seedKeys.map(({ name, shapeKey }) => ({ name, shapeKey }));
-  const r3 = checkPlant(JSON.stringify(halfAngleShapeCopy), { expectedId: 'g004', spec: TIER1_SPEC, existing: shapeOnly });
+  const r3 = checkPlant(JSON.stringify(halfAngleShapeCopy), { expectedId: 'g004', historical: true, spec: TIER1_SPEC, existing: shapeOnly });
   assert.equal(r3.ok, false);
   assert.match(r3.errors[0], /same shape as plants\/g001\.json/);
 });

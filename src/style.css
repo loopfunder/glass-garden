@@ -140,3 +140,22 @@ footer { border-top:1px solid var(--line); margin-top:clamp(36px,5vw,80px) }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior:auto; animation:none !important; transition:none !important }
 }
+
+.specimen-thumb { display:block; height:100%; width:100%; object-fit:contain }
+.bed-thumb:has(.specimen-thumb) { background:#f1eddf; padding:5px }
+.slot-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:18px; list-style:none; margin:0; padding:0 }
+.slot-card { display:flex; flex-direction:column; gap:14px; padding:18px; background:var(--surface); border:1px solid var(--line); border-radius:4px; overflow-wrap:anywhere }
+.slot-head { display:flex; align-items:center; gap:14px }
+.slot-sketch { width:33%; height:auto; border:1px solid var(--line) }
+.slot-label h3 { margin:6px 0; font-size:1.6rem }
+.slot-card p,.slot-card details { font-size:.9rem }
+.slot-card summary,.slot-join { min-height:44px; align-content:center; cursor:pointer }
+.slot-card details { border-top:1px solid var(--line); color:var(--muted) }
+.slot-card details ul { padding-left:1.25rem }
+.slot-join { margin-top:auto; color:var(--ink); font-size:.85rem; font-weight:600 }
+.tier-filter,.bed-count { color:var(--muted); font-size:.85rem }
+.tier-filter select { min-height:44px; color:var(--ink); background:var(--surface); border:1px solid var(--line); padding:.4rem }
+.bed-count { margin:-8px 0 14px }
+.growth-table { width:100%; border-collapse:collapse; font: .82rem/1.5 var(--mono); font-variant-numeric:tabular-nums }
+.growth-table :is(th,td) { text-align:right; padding:.38rem .45rem; border-bottom:1px solid var(--line) }
+.growth-table tr>:first-child { text-align:left }

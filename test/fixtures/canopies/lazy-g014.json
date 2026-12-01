@@ -1,0 +1,17 @@
+{
+  "id": "g014",
+  "title": "Bare Seal",
+  "axiom": "X",
+  "rules": {
+    "X": "F[-Y]F[+GGP]+X",
+    "Y": "F[-GY]F[+GY]GY",
+    "F": "FG"
+  },
+  "angle": 28,
+  "generations": 5,
+  "colours": {
+    "stem": "cedar",
+    "leaf": "sage",
+    "blossom": "gold"
+  }
+}

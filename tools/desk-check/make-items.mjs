@@ -3,96 +3,75 @@
 // three seed documentation items (g001 to g003) and thirty open work items
 // in three tiers of ten (g004 to g033).
 //   node tools/desk-check/make-items.mjs
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { studies } from './bed-studies.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ITEMS_DIR = join(ROOT, 'desk', 'items');
 
+const legacy = JSON.parse(readFileSync(join(ROOT, 'desk/legacy.json'), 'utf8'));
+
 export const TIERS = [
   {
-    tier: 1,
-    title: 'A warm-up',
-    points: 10,
+    name: 'starter', points: 1,
+    effort: { minutes: 5, model: 'light',
+      why: 'One branching motif usually fits after a short pass over its spread and foliage.' },
     spec: {
-      bed_width: 32,
-      bed_height: 32,
-      min_height: 10,
-      min_width: 6,
-      min_segments: 20,
-      min_branch_points: 3,
-      min_tips: 5,
-      min_generations: 2,
-      min_rules: 1,
-      min_accents: 4,
+      bed_width: 32, bed_height: 32, min_height: 14,
+      min_width: 8, min_segments: 60, min_branch_points: 8,
+      min_tips: 12, min_generations: 2, min_rules: 1,
+      min_accents: 12, min_axes: 4, min_foliage_bands: 3,
+      min_distance: 14,
     },
   },
   {
-    tier: 2,
-    title: 'A conservatory specimen',
-    points: 20,
+    name: 'standard', points: 3,
+    effort: { minutes: 9, model: 'standard',
+      why: 'Balance two scales of growth and tune the placement of foliage across the crown.' },
     spec: {
-      bed_width: 48,
-      bed_height: 48,
-      min_height: 22,
-      min_width: 12,
-      min_segments: 80,
-      min_branch_points: 12,
-      min_tips: 16,
-      min_generations: 3,
-      min_rules: 2,
-      min_accents: 16,
+      bed_width: 48, bed_height: 48, min_height: 24,
+      min_width: 12, min_segments: 150, min_branch_points: 24,
+      min_tips: 30, min_generations: 3, min_rules: 2,
+      min_accents: 36, min_axes: 5, min_foliage_bands: 4,
+      min_distance: 14,
     },
   },
   {
-    tier: 3,
-    title: 'A grand botanical',
-    points: 30,
+    name: 'showcase', points: 6,
+    effort: { minutes: 15, model: 'heavy',
+      why: 'Large recursive boughs need repeated bounds, density and silhouette checks.' },
     spec: {
-      bed_width: 64,
-      bed_height: 64,
-      min_height: 38,
-      min_width: 20,
-      min_segments: 220,
-      min_branch_points: 30,
-      min_tips: 40,
-      min_generations: 4,
-      min_rules: 2,
-      min_accents: 40,
+      bed_width: 64, bed_height: 64, min_height: 38,
+      min_width: 20, min_segments: 420, min_branch_points: 72,
+      min_tips: 90, min_generations: 4, min_rules: 2,
+      min_accents: 90, min_axes: 6, min_foliage_bands: 4,
+      min_distance: 14,
     },
   },
 ];
 
-function makeItem(id, { title, points, spec }) {
+function makeItem(id, { name, points, spec, effort }) {
+  const [title, , summary] = studies[Number(id.slice(1)) - 1];
   const slotPath = `plants/${id}.json`;
-  const halfW = spec.bed_width / 2;
-  const ruleWord = spec.min_rules === 1 ? 'rule' : 'rules';
-  const brief = [
-    `Grow an original L-system plant for bed ${id} and save it at ${slotPath}.`,
-    `Your plant must stay inside its ${spec.bed_width} x ${spec.bed_height} bed (x in [-${halfW}, ${halfW}], y in [0, ${spec.bed_height}]) at every generation, grow new stem segments on every generation, and finish at least ${spec.min_height} units tall and ${spec.min_width} units wide.`,
-    `It must use at least ${spec.min_generations} generations and ${spec.min_rules} active rewriting ${ruleWord}, and draw at least ${spec.min_segments} unique stem segments, ${spec.min_branch_points} real branch forks (degree >= 3), ${spec.min_tips} distinct branch tips, and ${spec.min_accents} distinct leaf or blossom positions.`,
-    `The file is JSON with fields: "id" ("${id}"), "title" (your own name for the plant, 1 to 60 characters), an optional "author_note" (up to 200 characters), "axiom", "rules", "angle" (5 to 90 degrees), "generations" (1 to 8), and "colours" (stem, leaf, blossom from the fixed palette).`,
-    `See docs/FORMAT.md for the full symbol alphabet, exact fixed-point turtle rules, fixed colour palette, and copy rules enforced by the checker.`,
-    `Choose any botanical title you like for the plant. Check your file locally with: node tools/desk-check/local.mjs ${slotPath}`,
-    `Write one file at the slot path (${slotPath}) and nothing else; open your pull request titled exactly ${id}.`,
-  ].join('\n\n');
-
-  const acceptance = [
-    `One new JSON file at ${slotPath} (at most 4,096 bytes) matching docs/FORMAT.md: stays inside the ${spec.bed_width} x ${spec.bed_height} bed across all generations, reaches height >= ${spec.min_height} and span >= ${spec.min_width}, has >= ${spec.min_segments} unique segments, >= ${spec.min_branch_points} forks, >= ${spec.min_tips} tips, >= ${spec.min_accents} leaf/blossom positions, >= ${spec.min_generations} generations, >= ${spec.min_rules} active ${ruleWord}, every rule visibly active, and not a copy (same normalised rules or same drawn shape) of any existing plant.`,
-    `Running \`node tools/desk-check/local.mjs ${slotPath}\` must print a line starting with ACCEPTED.`,
-  ].join(' ');
-
+  const needs = [
+    `Fit a ${spec.bed_width} × ${spec.bed_height} bed at every age. Reach ${spec.min_height} high and ${spec.min_width} wide.`,
+    `Grow through at least ${spec.min_generations} generations using ${spec.min_rules} or more visibly active rules.`,
+    `Draw at least ${spec.min_segments} unique segments, ${spec.min_branch_points} forks and ${spec.min_tips} tips.`,
+    `Place leaves or flowers at ${spec.min_accents} distinct sites across at least ${spec.min_foliage_bands} of eight height bands.`,
+    `Use at least ${spec.min_axes} stem directions with two segments each.`,
+    `Keep at least ${spec.min_distance}% canopy distance from every plant and the format example.`,
+  ];
+  const brief = `${summary} This is a ${name} bed. ${needs.join(' ')} Design your own branching pattern. See docs/QUALITY.md and docs/FORMAT.md. Check with node tools/desk-check/local.mjs ${slotPath}. Submit this single file and title the pull request ${id}.`;
+  const acceptance = `The ${name} check requires one JSON file of at most 4,096 bytes at ${slotPath}. ${needs.join(' ')} All format, per-generation growth, retracing and copy checks apply. The local checker must print ACCEPTED.`;
+  // Keep the item URL stable across merges. The atlas builder refreshes its image.
+  const filled = Object.hasOwn(legacy, id);
   return {
-    item_id: id,
-    title,
-    brief,
-    acceptance,
-    slot_path: slotPath,
-    check_kind: 'auto',
-    points,
-    depends_on: [],
-    spec: { ...spec },
+    item_id: id, title, brief, acceptance, slot_path: slotPath, check_kind: 'auto', points,
+    depends_on: [], spec: { ...spec },
+    detail: { summary, tier: name, effort: { ...effort }, preview: `thumbs/${filled ? '' : 'slot-'}${id}.svg`, needs },
   };
 }
 

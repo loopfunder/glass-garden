@@ -33,30 +33,10 @@ const BASE_PLANT = {
 };
 
 const GOOD_PLANT = {
+  ...JSON.parse(readFileSync(new URL('../../../test/fixtures/canopies/g007.json', import.meta.url))),
   id: 'g004',
-  title: 'Bluebell Sprig',
-  axiom: 'X',
-  rules: { X: 'F[-FXL][+FXP]FX', F: 'FF' },
-  angle: 28,
-  generations: 3,
-  colours: { stem: 'bamboo', leaf: 'jade', blossom: 'sky' },
 };
-
-const G004_ITEM = {
-  item_id: 'g004',
-  spec: {
-    bed_width: 32,
-    bed_height: 32,
-    min_height: 10,
-    min_width: 6,
-    min_segments: 20,
-    min_branch_points: 3,
-    min_tips: 5,
-    min_generations: 2,
-    min_rules: 1,
-    min_accents: 4,
-  },
-};
+const G004_ITEM = JSON.parse(readFileSync(new URL('../../../desk/items/g004.json', import.meta.url)));
 
 function makeRepo(prChange, proj = project) {
   const root = mkdtempSync(join(tmpdir(), 'desk-gate-'));
@@ -297,7 +277,7 @@ test('real git: an ordinary added plant passes end to end (gate, plant check, fi
       assert.equal(JSON.parse(readFileSync(join(ctx.scratch, 'gate.json'), 'utf8')).kind, 'add');
       const rest = runRest(ctx, r.status);
       assert.equal(rest.plant.status, 0, rest.plant.stdout + rest.plant.stderr);
-      assert.match(rest.plant.stdout, /^ACCEPTED: g004 \(12\.6 x 14, 3 gen, 76 segments, 13 forks, 27 tips, 26 accents\)$/m);
+      assert.match(rest.plant.stdout, /^ACCEPTED: g004 \(8\.11 x 21\.73, 4 gen, 78 segments, 13 forks, 12 tips, 17 accents\)$/m);
       assert.equal(rest.final.status, 0, rest.final.stdout + rest.final.stderr);
       assert.match(rest.final.stdout, /^ACCEPTED: g004$/m);
       const bad = runGate(ctx, 'g005', facts);

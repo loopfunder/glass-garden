@@ -1,0 +1,92 @@
+{
+  "g001": {
+    "sha256": "a79d882f43d374eeb421f1341b7b6563a411053fec8cd43dae9f73788c4a32f3",
+    "spec": {
+      "bed_width": 32,
+      "bed_height": 32,
+      "min_height": 10,
+      "min_width": 6,
+      "min_segments": 20,
+      "min_branch_points": 3,
+      "min_tips": 5,
+      "min_generations": 2,
+      "min_rules": 1,
+      "min_accents": 4
+    }
+  },
+  "g002": {
+    "sha256": "d10f54126dfbb80d1e2d53422fa4b3f8a0efde306122a89dfd0578689747855e",
+    "spec": {
+      "bed_width": 48,
+      "bed_height": 48,
+      "min_height": 22,
+      "min_width": 12,
+      "min_segments": 80,
+      "min_branch_points": 12,
+      "min_tips": 16,
+      "min_generations": 3,
+      "min_rules": 2,
+      "min_accents": 16
+    }
+  },
+  "g003": {
+    "sha256": "cb310d0fefc01e654f70d7f81ce32b9e3b8b84d1d88f26e2439537f70f9e34c2",
+    "spec": {
+      "bed_width": 64,
+      "bed_height": 64,
+      "min_height": 38,
+      "min_width": 20,
+      "min_segments": 220,
+      "min_branch_points": 30,
+      "min_tips": 40,
+      "min_generations": 4,
+      "min_rules": 2,
+      "min_accents": 40
+    }
+  },
+  "g004": {
+    "sha256": "704bbb8b3eb8d2c7664b3dd3256db795e5919691f272e3d3291beceb68c0c7e9",
+    "spec": {
+      "bed_width": 32,
+      "bed_height": 32,
+      "min_height": 10,
+      "min_width": 6,
+      "min_segments": 20,
+      "min_branch_points": 3,
+      "min_tips": 5,
+      "min_generations": 2,
+      "min_rules": 1,
+      "min_accents": 4
+    }
+  },
+  "g005": {
+    "sha256": "44a8922c8b1464fcb1d111ca13d9a00af00202c5c8c0e3d771090d7922f22df2",
+    "spec": {
+      "bed_width": 32,
+      "bed_height": 32,
+      "min_height": 10,
+      "min_width": 6,
+      "min_segments": 20,
+      "min_branch_points": 3,
+      "min_tips": 5,
+      "min_generations": 2,
+      "min_rules": 1,
+      "min_accents": 4
+    }
+  },
+  "g006": {
+    "sha256": "27086eb27d58ee5d2fabe234480f0be73f4245f99e5adea7f6b43ab42be684cf",
+    "spec": {
+      "bed_width": 32,
+      "bed_height": 32,
+      "min_height": 10,
+      "min_width": 6,
+      "min_segments": 20,
+      "min_branch_points": 3,
+      "min_tips": 5,
+      "min_generations": 2,
+      "min_rules": 1,
+      "min_accents": 4
+    }
+  }
+}
