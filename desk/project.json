@@ -1,0 +1,33 @@
+{
+  "slug": "glass-garden",
+  "check_name": "desk-check",
+  "desk_bot_id": 363262555,
+  "licence": "Apache-2.0 (code), CC-BY-4.0 (plants)",
+  "slots": [
+    {
+      "pattern": "^plants/(?<item>g(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120))\\.json$",
+      "item_id": "{item}",
+      "max_bytes": 4096,
+      "description": "One plant of the conservatory, plants/g001.json to plants/g120.json. Format: docs/FORMAT.md."
+    }
+  ],
+  "protected": [
+    "tools/**",
+    ".github/**",
+    "desk/**",
+    "tests/**",
+    "test/**",
+    "docs/**",
+    "src/**",
+    "index.html",
+    "plants/index.json",
+    "package.json",
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE",
+    "LICENSE-PLANTS",
+    "NOTICE",
+    ".gitignore"
+  ]
+}

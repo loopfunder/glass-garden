@@ -1,0 +1,17 @@
+{
+  "id": "g002",
+  "title": "Woodland Fern",
+  "author_note": "An arching woodland fern whose curved rachis unfurls feathery asymmetric pinnae.",
+  "axiom": "X",
+  "rules": {
+    "X": "F+[[XL]-XL]-F[-FXL]+X",
+    "F": "FF"
+  },
+  "angle": 24,
+  "generations": 4,
+  "colours": {
+    "stem": "cypress",
+    "leaf": "emerald",
+    "blossom": "ivory"
+  }
+}

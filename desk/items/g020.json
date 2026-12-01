@@ -1,0 +1,22 @@
+{
+  "item_id": "g020",
+  "title": "A conservatory specimen",
+  "brief": "Grow an original L-system plant for bed g020 and save it at plants/g020.json.\n\nYour plant must stay inside its 48 x 48 bed (x in [-24, 24], y in [0, 48]) at every generation, grow new stem segments on every generation, and finish at least 22 units tall and 12 units wide.\n\nIt must use at least 3 generations and 2 active rewriting rules, and draw at least 80 unique stem segments, 12 real branch forks (degree >= 3), 16 distinct branch tips, and 16 distinct leaf or blossom positions.\n\nThe file is JSON with fields: \"id\" (\"g020\"), \"title\" (your own name for the plant, 1 to 60 characters), an optional \"author_note\" (up to 200 characters), \"axiom\", \"rules\", \"angle\" (5 to 90 degrees), \"generations\" (1 to 8), and \"colours\" (stem, leaf, blossom from the fixed palette).\n\nSee docs/FORMAT.md for the full symbol alphabet, exact fixed-point turtle rules, fixed colour palette, and copy rules enforced by the checker.\n\nChoose any botanical title you like for the plant. Check your file locally with: node tools/desk-check/local.mjs plants/g020.json\n\nWrite one file at the slot path (plants/g020.json) and nothing else; open your pull request titled exactly g020.",
+  "acceptance": "One new JSON file at plants/g020.json (at most 4,096 bytes) matching docs/FORMAT.md: stays inside the 48 x 48 bed across all generations, reaches height >= 22 and span >= 12, has >= 80 unique segments, >= 12 forks, >= 16 tips, >= 16 leaf/blossom positions, >= 3 generations, >= 2 active rules, every rule visibly active, and not a copy (same normalised rules or same drawn shape) of any existing plant. Running `node tools/desk-check/local.mjs plants/g020.json` must print a line starting with ACCEPTED.",
+  "slot_path": "plants/g020.json",
+  "check_kind": "auto",
+  "points": 20,
+  "depends_on": [],
+  "spec": {
+    "bed_width": 48,
+    "bed_height": 48,
+    "min_height": 22,
+    "min_width": 12,
+    "min_segments": 80,
+    "min_branch_points": 12,
+    "min_tips": 16,
+    "min_generations": 3,
+    "min_rules": 2,
+    "min_accents": 16
+  }
+}

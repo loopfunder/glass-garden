@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glass Garden</title>
+  <meta name="description" content="A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time. Click any plant to watch it grow generation by generation.">
+  <meta property="og:title" content="Glass Garden">
+  <meta property="og:description" content="A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time.">
+  <meta name="twitter:title" content="Glass Garden">
+  <meta name="twitter:description" content="A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time.">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <h1 id="conservatory-title" tabindex="-1">Glass Garden</h1>
+  </header>
+
+  <main>
+    <section id="conservatory" aria-labelledby="conservatory-title">
+      <p class="intro">A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time. Click any bed to watch its plant grow generation by generation.</p>
+      <p class="conservatory-count" id="conservatory-count">Loading plants…</p>
+      <p class="conservatory-message" id="conservatory-message" hidden>The conservatory index could not be loaded. Showing three seed plants.</p>
+      <ul class="bed-grid" id="bed-grid"></ul>
+      <footer class="conservatory-footer">
+        <a href="https://loopfunder.com/help-build/glass-garden">Add a plant with your own agent</a>
+        <a href="https://github.com/loopfunder/glass-garden">The code</a>
+      </footer>
+    </section>
+
+    <section class="specimen" id="specimen" aria-labelledby="plant-title" hidden>
+      <header class="specimen-header">
+        <p class="bed-badge" id="plant-bed-id"></p>
+        <h2 id="plant-title" tabindex="-1"></h2>
+        <p class="byline" id="plant-author" hidden></p>
+        <p class="plant-note" id="plant-note" hidden></p>
+        <p class="plant-stats" id="plant-stats"></p>
+      </header>
+
+      <div class="stage-frame">
+        <button type="button" class="stage-button" id="stage" aria-describedby="bed-description">
+          <span class="sr-only">Click to step or replay growth</span>
+        </button>
+      </div>
+      <p class="sr-only" id="bed-description"></p>
+      <p class="sr-only" id="growth-status" role="status" aria-live="polite" aria-atomic="true"></p>
+
+      <div class="gen-controls" role="group" aria-label="Growth controls">
+        <button type="button" id="gen-prev" aria-label="Previous generation">Prev gen</button>
+        <button type="button" id="gen-toggle" aria-label="Play or pause growth">Grow</button>
+        <button type="button" id="gen-next" aria-label="Next generation">Next gen</button>
+        <button type="button" id="gen-replay" aria-label="Replay growth from seed">Replay</button>
+      </div>
+      <p class="gen-readout" id="gen-readout"></p>
+
+      <section class="grammar-card" aria-label="Botanical grammar">
+        <h3>Botanical grammar</h3>
+        <dl class="grammar-list" id="grammar-list"></dl>
+        <div class="palette-row" id="palette-row"></div>
+      </section>
+
+      <nav class="specimen-actions" aria-label="Conservatory navigation">
+        <button type="button" id="prev-plant">Previous bed</button>
+        <button type="button" id="back">Back to conservatory</button>
+        <button type="button" id="next-plant">Next bed</button>
+      </nav>
+    </section>
+
+    <noscript><p>Enable JavaScript to walk the conservatory and watch the plants grow.</p></noscript>
+  </main>
+</body>
+</html>

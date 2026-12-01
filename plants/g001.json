@@ -1,0 +1,16 @@
+{
+  "id": "g001",
+  "title": "Meadow Yarrow",
+  "author_note": "An upright meadow herb splitting into twin leafy sprays crowned with marigold umbels.",
+  "axiom": "F",
+  "rules": {
+    "F": "FF[+FFL][-FFL]F[+FP]F"
+  },
+  "angle": 28,
+  "generations": 2,
+  "colours": {
+    "stem": "olive",
+    "leaf": "fern",
+    "blossom": "marigold"
+  }
+}

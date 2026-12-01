@@ -1,0 +1,11 @@
+{
+  "slug": "glass-garden",
+  "title": "Glass Garden",
+  "summary": "A public conservatory of algorithmic plants grown from L-system grammars, built one bed at a time. Every plant is deterministically expanded and verified to branch and stay inside its glass bed.",
+  "item_one": "bed",
+  "item_many": "beds",
+  "built_one": "plant",
+  "built_many": "plants",
+  "whole_name": "conservatory",
+  "site_label": "Walk the conservatory"
+}

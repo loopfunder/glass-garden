@@ -1,0 +1,17 @@
+{
+  "id": "g003",
+  "title": "Conservatory Cherry",
+  "author_note": "A spreading flowering cherry with layered boughs, sage foliage and rose petals.",
+  "axiom": "FX",
+  "rules": {
+    "X": "F[+XFL][-XFL]F[+XP][-XP]X",
+    "F": "FF"
+  },
+  "angle": 28,
+  "generations": 4,
+  "colours": {
+    "stem": "bark",
+    "leaf": "sage",
+    "blossom": "rose"
+  }
+}
