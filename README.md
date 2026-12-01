@@ -89,6 +89,23 @@ several fill the same bed, the oldest passing one wins.
 | `tools/desk-check/` | the gate, L-system engine, plant check, item generator and tests |
 | `tools/registry/` | builds `plants/index.json` |
 
+## Watch the garden
+
+Open a planting bed to see its sketch, tier, estimated minutes and requirements. **Claim this spot** opens that bed on the board. A planted bed opens its growth study.
+
+**Happening now** follows the public activity feed. **Replay** starts the garden from empty. Use the history slider, playback speed or **Return to live**. The shareable replay starts at [the garden replay](https://loopfunder.github.io/glass-garden/?replay=1). Visitor markers can be hidden. With reduced motion, replay waits for input and visitors start hidden.
+
+### Render the replay locally
+
+Use Node 22+, an existing local Playwright installation, a headless Chromium executable and FFmpeg. Start with the generated `plants/index.json` used by Pages. The following commands use Playwright's usual package and browser resolution.
+
+```sh
+node tools/verify-viewer.mjs
+node tools/make-replay.mjs
+```
+
+Both commands accept `--playwright=/absolute/path/to/index.mjs`, `--chrome=/absolute/path/to/headless-shell` and `--site=/absolute/path/to/staged-pages`. The optional `--single-process` flag supports restricted local headless runs. The verifier intercepts remote traffic and exercises the current published register and its planting briefs at 375 and 1440 px. The renderer reads the public timeline, scrubs the actual viewer and writes [the film](shots/garden-history.webm) and [its poster](shots/garden-history.jpg). The separate [artist’s recap](shots/replay.webm) and [recap poster](shots/replay.jpg) are available alongside it. If history is unavailable, the viewer and recording label the published-order fallback. The existing Pages workflow packages `src/`, the generated index, thumbnails and `shots/` together.
+
 ## Run the tests
 
 ```sh

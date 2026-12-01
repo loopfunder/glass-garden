@@ -43,6 +43,21 @@
           <a class="seal" id="seal" hidden><span id="seal-plant"></span><span class="seal-caption">Living plate</span></a>
         </figure>
       </div>
+      <section class="garden-watch" aria-labelledby="watch-title">
+        <div class="watch-head"><h2 id="watch-title">Happening now</h2>
+          <div class="watch-actions"><span id="people-count"></span><button type="button" id="world-people">Show visitors</button>
+            <a class="watch-link" id="world-replay" hidden href="?replay=1">Replay</a></div>
+        </div>
+        <ul id="activity-list" aria-label="Activity in the garden"></ul>
+        <p class="sr-only" id="activity-status" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div id="history-panel" hidden>
+          <p id="history-label"></p><p class="sr-only" id="history-status" role="status"></p><small id="history-source"></small>
+          <label class="history-range">Garden history <input type="range" id="history-step" min="0" max="0" value="0" step="1"></label>
+          <div class="watch-actions"><button type="button" id="history-play">Play</button>
+            <label>Speed <select id="history-speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+            <button type="button" id="world-live">Return to live</button></div>
+        </div>
+      </section>
       <div class="catalogue-head"><div><p class="eyebrow">Field catalogue</p><h2>The collection</h2></div><p id="conservatory-count" role="status">Opening the register…</p></div>
       <p class="notice" id="conservatory-message" hidden>The register is unavailable. These three seed specimens are saved with the guide.</p>
       <div id="loading" class="notice">Unfolding the specimen plates…</div>
@@ -53,7 +68,7 @@
       </a>
       <ul class="bed-grid" id="bed-grid"></ul>
       <section id="open-beds" aria-labelledby="open-title" hidden>
-        <div class="catalogue-head"><div><p class="eyebrow">Planting register</p><h2 id="open-title">Open beds</h2></div>
+        <div class="catalogue-head"><div><p class="eyebrow">Planting register</p><h2 id="open-title">Planting beds</h2></div>
           <label class="tier-filter">Show <select id="tier-filter"><option value="all">All tiers</option><option>starter</option><option>standard</option><option>showcase</option></select></label>
         </div>
         <p class="bed-count" id="open-count" role="status"></p><ul class="slot-grid" id="slot-grid"></ul>

@@ -1,0 +1,12 @@
+[
+  {"kind":"claimed","state":"claimed"},
+  {"kind":"submitted","state":"submitted"},
+  {"kind":"submitted","state":"checked"},
+  {"kind":"submitted","state":"agreeing"},
+  {"kind":"released"},
+  {"kind":"claimed","state":"claimed"},
+  {"kind":"rejected"},
+  {"kind":"claimed","state":"claimed"},
+  {"kind":"accepted"},
+  {"kind":"removed"}
+]

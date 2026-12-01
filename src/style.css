@@ -215,3 +215,35 @@ footer { border-top:1px solid var(--line); margin-top:clamp(36px,5vw,80px) }
   #study-stages img { height:47px; aspect-ratio:auto }
   .sheet-number { top:9px; left:10px }
 }
+.garden-watch { margin-top:22px; padding:16px 20px; background:var(--surface); border-block:1px solid var(--line) }
+.watch-head,.watch-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px }
+.watch-head { justify-content:space-between }
+.watch-head h2 { font-size:1.6rem }
+.watch-link,.slot-join { display:inline-flex; min-height:44px; align-items:center; font-weight:600 }
+#activity-list { margin:.4rem 0 0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:.3rem 1.5rem; font-size:.83rem; color:var(--muted) }
+#people-count,#history-label,.history-range { font:.82rem/1.5 var(--mono) }
+.history-range { display:grid; gap:4px; margin:.5rem 0 }
+.history-range input,#history-speed { min-height:44px }
+#history-step { width:100%; accent-color:var(--accent) }
+.replaying .hero { display:none }
+.slot-card,.bed-card,.stage-button { position:relative }
+.slot-card { display:block; padding:0 }
+.slot-card .slot-details { color:var(--ink); border:0 }
+.slot-head { display:flex; padding:12px; list-style:none }
+.slot-head::-webkit-details-marker { display:none }
+.slot-label { display:grid }
+.slot-title { font:1.5rem/1.15 var(--serif); margin:4px 0 }
+.bed-marker { font:.75rem/1.5 var(--mono); color:var(--accent) }
+.slot-details>p,.slot-details>.requirements,.slot-details>.slot-join { margin:0 15px 10px }
+.slot-details>.how { color:var(--muted) }
+.slot-head::after { content:'⌄'; margin-left:auto; color:var(--accent) }
+.slot-details[open]>.slot-head::after { content:'⌃' }
+.slot-card[data-state="claimed"] .bed-marker::before { content:'⚑ '; }
+.slot-card:is([data-state="submitted"],[data-state="checked"],[data-state="agreeing"]) { animation:checking 2s ease-in-out infinite alternate }
+@keyframes checking { to { outline:2px dashed var(--accent); outline-offset:-3px } }
+.bed-card.arriving { animation:plant-arrives .75s ease-out }
+@keyframes plant-arrives { from { transform:translateY(-7px); box-shadow:0 0 0 3px var(--accent) } }
+.historical-bed { border:1px dashed var(--muted); padding:18px; min-height:126px }
+.historical-bed h3 { margin:.35em 0 }
+.visitor-pin { position:absolute; pointer-events:none; transform:translate(-50%,-50%); width:10px; height:10px; background:var(--accent); border:2px solid var(--surface); border-radius:100%; box-shadow:0 0 0 1px var(--ink) }
+@media(max-width:480px) { .garden-watch { padding:12px } }
