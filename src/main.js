@@ -1,6 +1,6 @@
 import { addBotanicalMarks } from './botanical-marks.js';
 import { UNIT, PALETTE, buildAllGenerations, describeGeneration } from './engine.js';
-import { GardenLive, acceptedName, contributorName, watchGarden, validId, markerLabel, placedBy, relative } from './garden-live.js';
+import { GardenLive, acceptedName, contributorName, watchGarden, validId, markerLabel, placedBy, relative, countLine, readBoardWithRetry } from './garden-live.js';
 import { replayPlayer } from './garden-replay.js';
 import { mountPresence } from './garden-presence.js';
 import { samples } from './samples.js';
@@ -222,7 +222,9 @@ function initConservatory() {
   const header = specimenSection.querySelector('.specimen-header');
   let plants = [];
   let open = [];
+  let board = null;
   const live = new GardenLive();
+  readBoardWithRetry().then(items => { board = items; draw(); });
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const presence = mountPresence({ reduced });
   let frame = null, featuredPlant, lastGallery = [], lastSlots = [];
@@ -435,8 +437,8 @@ function initConservatory() {
     invitation.hidden = !plants.some(isCherryStudy);
     document.getElementById('loading').hidden = true;
     document.getElementById('empty').hidden = n !== 0 || Boolean(frame);
-    const total = live.index.plants.length + live.index.open.length;
-    const count = live.index.fallback ? `${n} saved specimens` : `${n} of ${total} registered beds planted`;
+    const count = live.index.fallback ? `${n} saved specimens`
+      : frame && !frame.end ? `${n} ${n === 1 ? 'plant' : 'plants'}` : countLine(plants, board);
     if (countEl.textContent !== count) countEl.textContent = count;
     const featured = plants[0];
     const credit = document.getElementById('feature-credit');
@@ -524,9 +526,8 @@ function initConservatory() {
   function renderOpenBeds() {
     const list = document.getElementById('slot-grid');
     const visible = open.filter(slot => tierFilter.value === 'all' || slot.tier === tierFilter.value);
-    const available = open.filter(slot => !live.marker(slot.id)).length;
     document.getElementById('open-beds').hidden = !open.length;
-    const count = visible.length+' beds shown · '+available+' open across all tiers';
+    const count = visible.length+' '+(visible.length === 1 ? 'bed' : 'beds')+' shown';
     const counter = document.getElementById('open-count');
     if (counter.textContent !== count) counter.textContent = count;
     const rows = visible.map(slot => [slot, live.marker(slot.id)]);
@@ -705,7 +706,7 @@ function initConservatory() {
       if (!plant && marker && marker.state !== 'accepted') rows.push({id,title,label:markerLabel(marker),at:marker.since});
       else if (plant) recent.push({id,title,label:placedBy(publishedName(plant)),
         at:event?.kind==='accepted' ? event.at : live.observed.get(id)});
-      else if (event) recent.push({id,title,at:event.at,label:event.kind==='accepted' ? markerLabel(marker) : event.kind==='removed' ? 'Plant removed' : 'Bed reopened'});
+      else if (event && event.kind !== 'removed') recent.push({id,title,at:event.at,label:event.kind==='accepted' ? markerLabel(marker) : 'Bed reopened'});
     }
     recent.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
     rows.push(...recent.slice(0,6));
@@ -731,6 +732,8 @@ function initConservatory() {
     // a withdrawal that precedes its next static publication.
     const registered = new Set(live.index.open.map(s=>s.id));
     open = open.filter(s=>registered.has(s.id) || live.withdrawn.has(s.id));
+    // With the desk read, offer only beds the board lists as tickets and has not merged.
+    if (board) open = open.filter(s=>board.has(s.id) && board.get(s.id) !== 'merged');
     messageEl.hidden = !live.index.fallback;
     renderGallery(arrivals); renderOpenBeds();
     if (!player.active) renderStrip();

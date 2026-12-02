@@ -43,6 +43,35 @@ export async function readDesk(action, signal, cursor) {
   if (!response.ok) throw Error('Desk unavailable');
   return response.json();
 }
+// One honest count line. Founding plants are built pieces that are not desk tickets; the contributors'
+// built number and the open/ticket numbers come only from the desk's public board read.
+const FOUNDING = new Set(['g001', 'g002', 'g003']);
+export function readBoard(reply) {
+  if (reply?.project?.slug !== project || !Array.isArray(reply.items)) throw Error('Invalid board');
+  const items = new Map();
+  for (const row of reply.items) if (validId(row?.item_id) && typeof row.state === 'string') items.set(row.item_id, row.state);
+  return items;
+}
+export function countLine(plants, board) {
+  const word = (n) => n === 1 ? 'plant' : 'plants';
+  if (!(board instanceof Map)) {
+    const founding = plants.filter((p) => FOUNDING.has(p.id)).length;
+    return `${plants.length} ${word(plants.length)} built: ${founding} founding, ${plants.length - founding} by contributors`;
+  }
+  const states = [...board.values()];
+  const founding = plants.filter((p) => !board.has(p.id)).length;
+  const merged = states.filter((s) => s === 'merged').length;
+  const open = states.filter((s) => s === 'open').length;
+  const built = founding + merged;
+  return `${built} ${word(built)} built: ${founding} founding, ${merged} by contributors · ${open} open of ${states.length} tickets`;
+}
+export async function readBoardWithRetry(tries = 4, wait = (ms) => new Promise((r) => setTimeout(r, ms)), read = readDesk) {
+  for (let attempt = 0; attempt < tries; attempt++) {
+    try { return readBoard(await read('board', AbortSignal.timeout(8000))); }
+    catch { if (attempt < tries - 1) await wait(2000 * 2 ** attempt); }
+  }
+  return null;
+}
 const identity = (p) =>
   p && JSON.stringify([p.title, p.author, p.axiom, p.rules, p.angle, p.generations, p.colours]);
 

@@ -38,10 +38,11 @@ test('replay distinguishes a public accepted login from an unverified index-only
     {item_id:'g003',handle:'~Old-Fern',accepted_at:'2026-01-01',removed_at:'2026-01-02'},
     {item_id:'g003',handle:'maker',accepted_at:'2026-01-03'},
   ]});
-  assert.deepEqual(Array.from({length:5},(_,i)=>replay.frame(i+1).last.byline),
-    ['Ada','@Lin','~Old-Fern','~Old-Fern','@maker']);
-  assert.equal(replay.frame(3).outlines[0].handle, '~Old-Fern');
-  assert.equal(replay.frame(5).acceptedHandles.get('g003'), 'maker');
+  assert.equal(replay.length, 3);
+  assert.deepEqual(Array.from({length:3},(_,i)=>replay.frame(i+1).last.byline),
+    ['Ada','@Lin','@maker']);
+  for (let i = 0; i <= 3; i++) assert.deepEqual(replay.frame(i).outlines, []);
+  assert.equal(replay.frame(3).acceptedHandles.get('g003'), 'maker');
   assert.equal(makeReplay(plants,null).frame(3).last.byline,'maker');
 });
 

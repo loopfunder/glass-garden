@@ -17,12 +17,11 @@ export function makeReplay(plants, history, nameForPlant = p => contributorName(
       });
     }
   }
+  // A removed plant never appears in the public replay; a refill arrives as a normal planting.
   for (const row of records) {
+    if (row.removed_at) continue;
     const byline = acceptedName(row.handle);
     steps.push({ row, byline, at: row.accepted_at, order: Date.parse(row.accepted_at) });
-    if (Date.parse(row.removed_at) >= Date.parse(row.accepted_at)) {
-      steps.push({ row, byline, at: row.removed_at, order: Date.parse(row.removed_at), remove: true });
-    }
   }
   steps.sort((a, b) => a.order - b.order || a.row.item_id.localeCompare(b.row.item_id));
   const length = steps.length;
@@ -89,7 +88,7 @@ export function replayPlayer({ getPlants, nameForPlant, draw, onMode, reduced })
       }) + ' UTC'
       : 'Date unrecorded';
     const caption = last
-      ? last.row.item_id + ' · ' + (last.remove ? 'Removed' : placedBy(last.byline))
+      ? last.row.item_id + ' · ' + placedBy(last.byline)
       : 'Before the first planting';
     const count = frame.plants.length + frame.outlines.length;
     const text = [

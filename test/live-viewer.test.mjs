@@ -59,20 +59,37 @@ test('the recorded initial activity credits the replacement in g004', async () =
   assert.equal(live.latest.get('g004').handle, '~sol-seed-d');
 });
 
-test('replay orders undated seeds, historical outlines, withdrawals and replacements', async () => {
+test('replay orders undated seeds and replacements and leaves removed plants out', async () => {
   const plants = ['g001', 'g004', 'g005', 'g006'].map((id) => ({ id }));
   const history = fixture('timeline');
   history.items.reverse();
   const replay = makeReplay(plants, history);
-  assert.equal(replay.length, 6);
-  assert.equal(replay.duration, 1500);
+  assert.equal(replay.length, 4);
+  assert.equal(replay.duration, 1000);
   assert.deepEqual(replay.frame(0).plants, []);
   assert.deepEqual(replay.frame(1).plants, [plants[0]]);
-  assert.equal(replay.frame(2).outlines[0].item_id, 'g004');
-  assert.equal(replay.frame(3).outlines.length, 0);
-  assert.deepEqual(replay.frame(4).plants, [plants[0], plants[1]]);
-  assert.deepEqual(replay.frame(6).plants, plants);
+  assert.deepEqual(replay.frame(2).plants, [plants[0], plants[1]]);
+  for (let i = 0; i <= 4; i++) assert.deepEqual(replay.frame(i).outlines, []);
+  assert.ok(Array.from({ length: 4 }, (_, i) => replay.frame(i + 1).last.row).every((row) => !row.removed_at));
+  assert.deepEqual(replay.frame(4).plants, plants);
   assert.deepEqual(makeReplay(plants, null).frame(4).plants, plants);
+});
+
+test('one count line separates founding plants from contributors and takes open and ticket numbers only from the desk', async () => {
+  const { countLine, readBoard, readBoardWithRetry } = await import('../src/garden-live.js');
+  const plants = ['g001', 'g002', 'g003', 'g004', 'g025'].map((id) => ({ id }));
+  const reply = { project: { slug: 'glass-garden' }, items: [
+    { item_id: 'g004', state: 'merged' }, { item_id: 'g025', state: 'merged' }, { item_id: 'g028', state: 'merged' },
+    { item_id: 'g008', state: 'open' }, { item_id: 'g009', state: 'open' }, { item_id: 'g010', state: 'taken' }] };
+  const board = readBoard(reply);
+  assert.equal(countLine(plants, board), '6 plants built: 3 founding, 3 by contributors · 2 open of 6 tickets');
+  assert.equal(countLine(plants, null), '5 plants built: 3 founding, 2 by contributors');
+  assert.doesNotMatch(countLine(plants, null), /open|ticket/);
+  assert.throws(() => readBoard({ project: { slug: 'crate-yard' }, items: [] }));
+  let calls = 0;
+  const retried = await readBoardWithRetry(3, async () => {}, async () => { if (++calls < 3) throw Error('429'); return reply; });
+  assert.equal(retried.size, 6);
+  assert.equal(await readBoardWithRetry(2, async () => {}, async () => { throw Error('429'); }), null);
 });
 
 test('a delayed acceptance unlocks the replacement after its new artwork is already published', async () => {
