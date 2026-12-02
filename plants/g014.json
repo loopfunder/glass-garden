@@ -1,0 +1,16 @@
+{
+  "id": "g014",
+  "title": "Amethyst Eaves",
+  "author_note": "Lavender bells hang from the inner edge of a woodland arch, with green sprays rising from its back.",
+  "axiom": "FFFX",
+  "rules": {
+    "F": "FG",
+    "X": "F[-Y][++++A]G+X",
+    "Y": "G[--BL][+BL]G[-BL][++BL]GY",
+    "A": "G[+BP][-BP]G[++BP][--BP]GAP",
+    "B": "G[-GL][+GL]GL"
+  },
+  "angle": 25,
+  "generations": 5,
+  "colours": { "stem": "bark", "leaf": "emerald", "blossom": "lavender" }
+}
