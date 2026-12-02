@@ -1,0 +1,19 @@
+{
+  "id": "g006",
+  "title": "Ivory Fan Frost Ginkgo",
+  "author_note": "A pale birch trunk opening into five radiating crown ribs whose ends split into delicate dichotomous ivory ginkgo fans.",
+  "axiom": "GL[+GL]GGA",
+  "rules": {
+    "A": "[--GLB][-GLB][GLB][+GLB][++GLB]",
+    "B": "FL[-B][+B]GP",
+    "F": "FG",
+    "G": "F"
+  },
+  "angle": 22,
+  "generations": 4,
+  "colours": {
+    "stem": "birch",
+    "leaf": "ivory",
+    "blossom": "sky"
+  }
+}
