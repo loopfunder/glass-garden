@@ -1,6 +1,6 @@
 import { addBotanicalMarks } from './botanical-marks.js';
 import { UNIT, PALETTE, buildAllGenerations, describeGeneration } from './engine.js';
-import { GardenLive, watchGarden, validId, markerLabel, placedBy, relative } from './garden-live.js';
+import { GardenLive, acceptedName, contributorName, watchGarden, validId, markerLabel, placedBy, relative } from './garden-live.js';
 import { replayPlayer } from './garden-replay.js';
 import { mountPresence } from './garden-presence.js';
 import { samples } from './samples.js';
@@ -15,6 +15,21 @@ const STEP_INTERVAL_MS = 650;
 
 export function isPlantId(id) {
   return validId(id);
+}
+
+const tiers = ['showcase', 'standard', 'starter'];
+
+export function collectionOrder(plants) {
+  const rank = (p) => tiers.includes(p.tier) ? tiers.indexOf(p.tier) : tiers.length;
+  return [...plants].sort((a, b) =>
+    Number(a.floor === 'early') - Number(b.floor === 'early') ||
+    rank(a) - rank(b) ||
+    (b.publication_order || 0) - (a.publication_order || 0) ||
+    a.id.localeCompare(b.id));
+}
+
+function isCherryStudy(plant) {
+  return plant.id === 'g003' && plant.title === 'Conservatory Cherry';
 }
 
 export function parseSpecimenHash(hash) {
@@ -88,7 +103,7 @@ export async function loadConservatory(fetchIndex = fetch, previous = null) {
   } catch {
     if (previous) return previous;
     return {
-      plants: samples.map((sample) => ({ ...sample, frames: buildAllGenerations(sample) })),
+      plants: samples.map((sample) => ({ ...sample, author: 'unknown', floor: 'early', frames: buildAllGenerations(sample) })),
       open: [], fallback: true,
     };
   }
@@ -107,21 +122,6 @@ function svgEl(tag, attrs = {}) {
     node.setAttribute(k, String(v));
   }
   return node;
-}
-
-function renderAuthor(byline, author) {
-  byline.replaceChildren();
-  if (!author || author === 'unknown') {
-    byline.hidden = false;
-    byline.textContent = 'Contributor not recorded';
-    return;
-  }
-  byline.hidden = false;
-  if (author.startsWith('~') || author === 'conservatory') {
-    byline.textContent = `by ${author}`;
-    return;
-  }
-  byline.append('by ', el('span', 'author-handle', `@${author}`));
 }
 
 export function plateBounds(plant, frame) {
@@ -165,15 +165,15 @@ function createPlantSvg(plant, frame, { compact = false } = {}) {
     'stroke-linecap': 'round',
     fill: 'none',
   });
+  // Batch same-width strokes so a detailed gallery plate stays light in the DOM.
+  const paths = new Map();
   for (const s of frame.segments) {
-    const taper = Math.max(0.42, Math.pow(0.78, s.depth));
-    stemGroup.append(svgEl('line', {
-      x1: (s.x1 / UNIT).toFixed(3),
-      y1: (-s.y1 / UNIT).toFixed(3),
-      x2: (s.x2 / UNIT).toFixed(3),
-      y2: (-s.y2 / UNIT).toFixed(3),
-      'stroke-width': (baseStroke * taper).toFixed(3),
-    }));
+    const width = (baseStroke * Math.max(0.42, Math.pow(0.78, s.depth))).toFixed(3);
+    if (!paths.has(width)) paths.set(width, []);
+    paths.get(width).push(`M${(s.x1 / UNIT).toFixed(3)} ${(-s.y1 / UNIT).toFixed(3)}L${(s.x2 / UNIT).toFixed(3)} ${(-s.y2 / UNIT).toFixed(3)}`);
+  }
+  for (const [width, strokes] of paths) {
+    stemGroup.append(svgEl('path', { d: strokes.join(''), 'stroke-width': width }));
   }
   svg.append(stemGroup);
 
@@ -225,7 +225,7 @@ function initConservatory() {
   const live = new GardenLive();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const presence = mountPresence({ reduced });
-  let frame = null, featuredPlant, sealTimer, lastGallery = [], lastSlots = [];
+  let frame = null, featuredPlant, lastGallery = [], lastSlots = [];
   let initial = true, lastStrip = new Map(), lastPlanted = null;
   let activeIndex = -1;
   let currentGen = 0;
@@ -317,7 +317,7 @@ function initConservatory() {
 
     document.getElementById('copy-status').textContent = '';
     document.title = `${plant.title} · Glass Garden`;
-    const illustrated = plant.id === 'g003';
+    const illustrated = isCherryStudy(plant);
     bedIdEl.textContent = illustrated ? 'Botanical study  /  Bed G003' : `Specimen record  /  Bed ${plant.id}`;
     specimenSection.classList.toggle('illustrated', illustrated);
     document.getElementById(illustrated ? 'study-heading-slot' : 'record-column').prepend(header);
@@ -334,8 +334,7 @@ function initConservatory() {
       header.append(statsEl);
     }
     renderStudy(illustrated ? stage || 'bloom' : null);
-    renderAuthor(authorEl, plant.author);
-    if (illustrated && plant.author && plant.author !== 'unknown') authorEl.prepend('Plant ');
+    renderDetailCredit(plant);
     if (plant.author_note) {
       noteEl.hidden = false;
       noteEl.textContent = plant.author_note;
@@ -382,6 +381,13 @@ function initConservatory() {
     }
   }
 
+  const galleryLink = (id) => conservatorySection.querySelector(`.bed-link[href="#${id}"]`);
+  let entryLink;
+  conservatorySection.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#g"]');
+    if (link) entryLink = link;
+  });
+
   function showConservatory({ pushHash = true, focusHeading = true } = {}) {
     stopGrowth();
     const previousPlant = plants[activeIndex];
@@ -394,7 +400,31 @@ function initConservatory() {
       history.pushState(null, '', location.pathname + location.search);
     }
     presence.paint();
-    if (focusHeading) (gridEl.querySelector(`[href="#${previousPlant?.id}"]`) || conservatoryTitle).focus();
+    if (focusHeading) {
+      const source = entryLink?.isConnected && entryLink.hash === '#' + previousPlant?.id ? entryLink : null;
+      (source || galleryLink(previousPlant?.id) || conservatoryTitle).focus();
+    }
+    entryLink = null;
+  }
+
+  function publishedName(plant) {
+    if (live.index.fallback) return contributorName(plant.author);
+    const event = live.latest.get(plant.id);
+    const accepted = frame?.acceptedHandles?.get(plant.id) ??
+      (event?.kind === 'accepted' ? event.handle : undefined);
+    const login = plant.github_login || (typeof accepted === 'string' ? accepted.replace(/^@/, '') : undefined);
+    return contributorName(plant.author, login);
+  }
+
+  function renderDetailCredit(plant) {
+    const name = publishedName(plant);
+    const prefix = isCherryStudy(plant) ? 'Plant by ' : 'by ';
+    const text = name ? prefix + name : 'Contributor not recorded';
+    if (authorEl.textContent !== text) {
+      if (name.startsWith('@')) authorEl.replaceChildren(prefix, el('span', 'author-handle', name));
+      else authorEl.textContent = text;
+    }
+    authorEl.hidden = false;
   }
 
   function renderGallery(arrivals) {
@@ -402,52 +432,57 @@ function initConservatory() {
     const studyLink = document.getElementById('monsoon-feature');
     studyLink.hidden = !plants.some(p => p.id === 'g028' && p.title === 'Embers Above the Monsoon');
     const invitation = document.getElementById('study-invite');
-    invitation.hidden = !plants.some(plant => plant.id === 'g003');
+    invitation.hidden = !plants.some(isCherryStudy);
     document.getElementById('loading').hidden = true;
     document.getElementById('empty').hidden = n !== 0 || Boolean(frame);
-    const count = `${n} of 120 beds planted`;
+    const total = live.index.plants.length + live.index.open.length;
+    const count = live.index.fallback ? `${n} saved specimens` : `${n} of ${total} registered beds planted`;
     if (countEl.textContent !== count) countEl.textContent = count;
-    const featured = plants.filter(plant => plant.tier === 'showcase').sort((a,b) => b.frames.at(-1).tips - a.frames.at(-1).tips)[0] ?? plants[0];
-    const featureChanged = featuredPlant !== featured;
-    if (featureChanged) {
-      clearTimeout(sealTimer);
+    const featured = plants[0];
+    const credit = document.getElementById('feature-credit');
+    const byline = featured && placedBy(publishedName(featured));
+    if (featured && credit.textContent !== byline) credit.textContent = byline;
+    if (featuredPlant !== featured) {
       featuredPlant = featured;
-      invitation.classList.toggle('primary', featured?.id === 'g003');
-      for (const id of ['visit','seal']) document.getElementById(id).hidden = !featured;
+      const visit = document.getElementById('visit');
+      const plate = document.getElementById('seal');
+      for (const link of [visit, plate]) {
+        link.hidden = !featured;
+        if (featured) {
+          link.href = '#' + featured.id;
+          link.setAttribute('aria-label', 'Explore the growth of ' + featured.title);
+        }
+      }
+      credit.hidden = !featured || live.index.fallback;
+      conservatoryTitle.textContent = featured?.title || 'Glass Garden';
+      document.getElementById('feature-label').textContent = featured
+        ? [featured.floor === 'early' ? 'Early pieces' : '', featured.tier, 'Bed ' + featured.id].filter(Boolean).join(' · ')
+        : 'A living botanical atlas';
+      document.getElementById('feature-note').textContent = featured?.author_note || 'A public garden grown from code.';
+      const plateArt = document.getElementById('seal-plant');
+      plateArt.replaceChildren();
+      if (featured) {
+        plateArt.append(createPlantSvg(featured, featured.frames.at(-1), { compact: true }));
+        document.getElementById('feature-caption').textContent = `Growth at generation ${featured.generations}`;
+      }
     }
-    if (featureChanged && featured) {
-      for (const id of ['visit', 'seal']) {
-        const entry = document.getElementById(id);
-        entry.hidden = false;
-        entry.href = `#${featured.id}`;
-        entry.setAttribute('aria-label', `Inspect ${featured.title}`);
-      }
-      if (featured.id === 'g003') {
-        document.getElementById('visit').hidden = true;
-      }
-      const seal = document.getElementById('seal-plant');
-      function drawSeal(generation) {
-        const mature = prefersReducedMotion() || location.hash || document.hidden;
-        const frame = mature ? featured.generations : generation;
-        seal.replaceChildren(createPlantSvg(featured, featured.frames[frame]));
-        if (frame < featured.generations) sealTimer = window.setTimeout(() => drawSeal(frame + 1), 680);
-      }
-      drawSeal(Math.max(1, featured.generations - 2));
-    }
-    const rows = plants.map(plant => [plant, placedBy(live.latest.get(plant.id)?.kind === 'accepted'
-      ? live.latest.get(plant.id).handle || plant.author : plant.author)]);
+    const rows = plants.map(plant => [plant, placedBy(publishedName(plant))]);
     for (const outline of frame?.outlines || []) rows.push([outline, 'Historical planting']);
     if (rows.length === lastGallery.length && rows.every(([p,label],i)=>p === lastGallery[i][0] && label === lastGallery[i][1])) return;
     lastGallery = rows;
     const focus = document.activeElement.closest('.bed-card')?.dataset.bed;
-    gridEl.replaceChildren();
-    rows.forEach(([plant, credit]) => {
+    const earlyGrid = document.getElementById('early-grid');
+    const formerGrid = document.getElementById('former-grid');
+    for (const list of [gridEl, earlyGrid, formerGrid]) list.replaceChildren();
+    document.getElementById('early-pieces').hidden = !plants.some(p => p.floor === 'early');
+    document.getElementById('former-pieces').hidden = !frame?.outlines.length;
+    rows.forEach(([plant, credit], position) => {
       if (!plant.frames) {
         const outline = el('li','bed-card historical-bed');
         outline.dataset.bed = plant.item_id;
         outline.append(el('span','bed-id','Bed '+plant.item_id),el('h3',null,plant.title || plant.item_id),
-          el('p',null,'Historical planting · artwork unavailable'),el('small',null,placedBy(plant.handle)));
-        gridEl.append(outline); return;
+          el('p',null,'Historical planting · artwork unavailable'),el('small',null,placedBy(acceptedName(plant.handle))));
+        formerGrid.append(outline); return;
       }
       const li = el('li', 'bed-card');
       li.dataset.bed = plant.id;
@@ -458,11 +493,11 @@ function initConservatory() {
 
       const thumb = el('div', 'bed-thumb');
       let artwork;
-      if (live.observed.has(plant.id)) {
+      if (live.observed.has(plant.id) || (position < 5 && plant.floor === 'current')) {
         artwork = createPlantSvg(plant, finalFrame, {compact:true});
       } else {
         artwork = el('img', 'specimen-thumb');
-        artwork.src = plant.id === 'g003' ? cherryStages.find(stage => stage.id === 'bloom').image : `./thumbs/${plant.id}.svg`;
+        artwork.src = isCherryStudy(plant) ? cherryStages.find(stage => stage.id === 'bloom').image : `./thumbs/${plant.id}.svg`;
         artwork.alt = '';
         artwork.loading = 'lazy';
         artwork.addEventListener('error', () => artwork.replaceWith(createPlantSvg(plant, finalFrame, {compact:true})), {once:true});
@@ -470,7 +505,7 @@ function initConservatory() {
       thumb.append(artwork, el('span', 'plate-label', `Fig. ${plant.id.slice(1)}`), el('span', 'corner', '↗'));
       const meta = el('div', 'bed-meta');
       meta.append(
-        el('span', 'bed-id', `Bed ${plant.id}`),
+        el('span', 'bed-id', [plant.tier, 'Bed ' + plant.id].filter(Boolean).join(' · ')),
         el('span', 'bed-name', plant.title),
         el('span', 'bed-stats', `${finalFrame.heightUnits} tall · ${finalFrame.branchPoints} forks · ${plant.generations} gen`),
       );
@@ -480,9 +515,9 @@ function initConservatory() {
 
       link.append(thumb, meta);
       li.append(link);
-      gridEl.append(li);
+      (plant.floor === 'early' ? earlyGrid : gridEl).append(li);
     });
-    if (focus) gridEl.querySelector('[href="#'+focus+'"]')?.focus({preventScroll:true});
+    if (focus) galleryLink(focus)?.focus({preventScroll:true});
   }
 
   const tierFilter = document.getElementById('tier-filter');
@@ -535,7 +570,7 @@ function initConservatory() {
         (target || head).focus({preventScroll:true});
       }
     }
-    if (focusedId && !list.querySelector('[data-bed="'+focusedId+'"]')) gridEl.querySelector('[href="#'+focusedId+'"]')?.focus({preventScroll:true});
+    if (focusedId && !list.querySelector('[data-bed="'+focusedId+'"]')) galleryLink(focusedId)?.focus({preventScroll:true});
   }
   tierFilter.addEventListener('change', () => {renderOpenBeds(); presence.paint();});
 
@@ -668,7 +703,7 @@ function initConservatory() {
       const plant = current.get(id), event = live.latest.get(id), marker = live.marker(id);
       const title = plant?.title || live.slots.get(id)?.title || id;
       if (!plant && marker && marker.state !== 'accepted') rows.push({id,title,label:markerLabel(marker),at:marker.since});
-      else if (plant) recent.push({id,title,label:placedBy(event?.kind==='accepted' && event.handle || plant.author),
+      else if (plant) recent.push({id,title,label:placedBy(publishedName(plant)),
         at:event?.kind==='accepted' ? event.at : live.observed.get(id)});
       else if (event) recent.push({id,title,at:event.at,label:event.kind==='accepted' ? markerLabel(marker) : event.kind==='removed' ? 'Plant removed' : 'Bed reopened'});
     }
@@ -687,7 +722,7 @@ function initConservatory() {
     if (!live.index) return;
     const activePlant = plants[activeIndex];
     const published = live.plants();
-    plants = frame?.plants || published;
+    plants = collectionOrder(frame?.plants || published);
     const planted = new Set(plants.map(p=>p.id));
     const arrivals = new Set(lastPlanted ? plants.filter(p=>lastPlanted.get(p.id)!==p).map(p=>p.id) : []);
     lastPlanted = new Map(plants.map(p=>[p.id,p]));
@@ -703,12 +738,12 @@ function initConservatory() {
       const index=plants.findIndex(p=>p.id===activePlant.id);
       if (index<0) showConservatory();
       else if (plants[index]!==activePlant) openPlant(index,{pushHash:false,focusHeading:false});
-      else activeIndex=index;
+      else { activeIndex=index; renderDetailCredit(plants[index]); }
     }
     presence.paint();
   }
   const player = replayPlayer({
-    getPlants:()=>live.plants(), reduced,
+    getPlants:()=>live.plants(), nameForPlant:publishedName, reduced,
     draw(next) { frame=next; draw(); },
     onMode(replay) {
       document.body.classList.toggle('replaying',replay);
@@ -726,7 +761,12 @@ function initConservatory() {
     if (initial) {
       initial=false;
       document.getElementById('world-replay').hidden=false;
-      if (new URLSearchParams(location.search).get('replay')==='1') void player.enter();
+      const arrival = new URL(location.href);
+      if (parseSpecimenHash(arrival.hash) && arrival.searchParams.has('replay')) {
+        arrival.searchParams.delete('replay');
+        history.replaceState(null, '', arrival);
+      }
+      if (arrival.searchParams.get('replay') === '1') void player.enter();
       else {syncFromHash(); presence.setLive(true);}
     }
   }});

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { credit, addedCredit } from './history.mjs';
 import { loadProject } from '../desk-check/lib/common.mjs';
 // Builds plants/index.json from the plant files and the git history. The file
@@ -28,6 +30,13 @@ import { UNIT, expandGenerations, traceTurtle } from '../desk-check/lib/lsystem.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export { handleFrom, parseLog } from './history.mjs';
+// Public GitHub commit records corroborate these logins for these additions.
+// A later replant has a different adding revision, even in the same bed.
+const githubAuthors = new Map([
+  ['76210775b3e29c560e5cbb2273ee72db1d11d519', 'msanchezgrice'],
+  ['517797a645d27eb5e85502ec11c17c33f1dff838', 'msanchezgrice'],
+  ['5721a830eac6f7007129c14ead0833b27a7bfcd9', 'msanchezgrice'],
+]);
 export function authorFrom(record) {
   return credit(record, loadProject(join(ROOT, 'desk/project.json')).desk_bot_id);
 }
@@ -40,7 +49,7 @@ function defaultBedSize(trace) {
 }
 
 // entries: [{ file: 'g001.json', text, email, name, message, spec? }] -> { index, skipped }
-export function buildPlantsIndex(entries) {
+export function buildPlantsIndex(entries, legacy = {}) {
   const plants = [];
   const skipped = [];
   for (const e of [...entries].sort((a, b) => a.file.localeCompare(b.file))) {
@@ -69,11 +78,16 @@ export function buildPlantsIndex(entries) {
       const bed = e.spec
         ? { bed_width: e.spec.bed_width, bed_height: e.spec.bed_height }
         : defaultBedSize(final);
+      const author = authorFrom(e) ?? 'unknown';
+      const login = githubAuthors.get(e.commit);
       plants.push({
         id,
         title: p.title,
+        floor: legacy[id]?.sha256 === createHash('sha256').update(e.text).digest('hex') ? 'early' : 'current',
+        publication_order: e.publication_order,
         author_note: p.author_note ?? '',
-        author: authorFrom(e) ?? 'unknown',
+        author,
+        ...(login === author ? { github_login: login } : {}),
         axiom: p.axiom,
         rules: p.rules,
         angle: p.angle,
@@ -109,13 +123,36 @@ export function serialize(index) {
 }
 
 export function addedBy(file, cwd = ROOT) {
-  return addedCredit("plants/" + file, cwd);
+  const path = 'plants/' + file;
+  const record = addedCredit(path, cwd);
+  if (!record.email || authorFrom(record)?.startsWith('~')) return record;
+  const commit = execFileSync('git', ['--literal-pathspecs', 'log', '-1', '--topo-order',
+    '--diff-filter=A', '--format=%H', '--', path], { cwd, encoding: 'utf8' }).trim();
+  return { ...record, commit };
+}
+
+// Count additions on the published branch. A replant gets its new position,
+// and plants added together share a position regardless of author clock.
+export function plantAdditions(root) {
+  const log = execFileSync('git', ['log', '--reverse', '--first-parent', '--no-renames',
+    '--diff-filter=A', '--name-only', '--format=tformat:addition', '--', 'plants/g[0-9][0-9][0-9].json'],
+    { cwd: root, encoding: 'utf8' });
+  const orders = new Map();
+  let order = 0;
+  for (const line of log.split('\n')) {
+    if (line === 'addition') order++;
+    const match = /^plants\/(g\d{3}\.json)$/.exec(line);
+    if (match) orders.set(match[1], order);
+  }
+  return orders;
 }
 
 export function main() {
   const dir = join(ROOT, 'plants');
   const specsDir = join(ROOT, 'desk', 'items');
   const files = readdirSync(dir).filter((f) => /^g[0-9]{3}\.json$/.test(f));
+  const additions = plantAdditions(ROOT);
+  const legacy = JSON.parse(readFileSync(join(ROOT, 'desk/legacy.json'), 'utf8'));
   const entries = files.map((file) => {
     const id = file.replace(/\.json$/, '');
     let spec = null;
@@ -124,9 +161,9 @@ export function main() {
     } catch {
       spec = null;
     }
-    return { file, text: readFileSync(join(dir, file), 'utf8'), spec, ...addedBy(file) };
+    return { file, text: readFileSync(join(dir, file), 'utf8'), spec, publication_order: additions.get(file), ...addedBy(file) };
   });
-  const { index, skipped } = buildPlantsIndex(entries);
+  const { index, skipped } = buildPlantsIndex(entries, legacy);
   for (const s of skipped) console.log(`skipped ${s.file}: ${s.reason}`);
   const items = readdirSync(specsDir).filter(name => /^g\d{3}\.json$/.test(name)).sort()
     .map(name => JSON.parse(readFileSync(join(specsDir, name), 'utf8')));

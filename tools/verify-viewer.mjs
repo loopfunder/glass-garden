@@ -1,6 +1,7 @@
 // Headless interaction check against the same project-relative paths shipped by Pages.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { bedPoint } from '../src/garden-presence.js';
 import { browserSession } from './headless-garden.mjs';
 const read = (path) => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)));
 const index = read('plants/index.json');
@@ -9,12 +10,13 @@ const activity = read('test/fixtures/live/activity.json');
 const cycle = read('test/fixtures/live/lease-cycle.json');
 const moduleUrl = 'https://loopfunder.com/js/world-presence.js';
 const api = 'https://loopfunder.com/api/desk?*';
-const fakeModule = `
+const vacant = index.open[0].id;
+const fakeModule = (bed) => `
 export async function join(project,options) {
   window.joins=(window.joins || 0)+1;
   options.onChange({enabled:true, count:3,selfKey:'me',visitors:[
-    {key:'me',x:6.1,y:.2,slot:'g007'},{key:'other',x:6.3,y:.4,slot:'g007',handle:'fern'},
-    {key:'third',x:6.9,y:.6,slot:'g007',handle:'<img src=x>'}
+    {key:'me',...${JSON.stringify(bedPoint(bed,.1,.2))}},{key:'other',...${JSON.stringify(bedPoint(bed,.3,.4))},handle:'fern'},
+    {key:'third',...${JSON.stringify(bedPoint(bed,.9,.6))},handle:'<img src=x>'}
   ]});
   return {active:true};
 }
@@ -51,7 +53,7 @@ async function check(page, url) {
   });
   await page.route(moduleUrl, (route) => {
     moduleReads++;
-    return route.fulfill({ contentType: 'text/javascript', body: fakeModule });
+    return route.fulfill({ contentType: 'text/javascript', body: fakeModule(vacant) });
   });
   await page.route('**/glass-garden/plants/index.json', (route) => {
     indexReads++;
@@ -61,10 +63,12 @@ async function check(page, url) {
   const bed = (id) => page.locator('.slot-card[data-bed="' + id + '"]');
   const built = (id) => page.locator('.bed-card[data-bed="' + id + '"]');
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await bed('g007').waitFor();
+  await bed(vacant).waitFor();
   assert.equal(await page.locator('.bed-card').count(), index.plants.length);
   const ids = () => page.locator('.bed-card').evaluateAll((cards) => cards.map((c) => c.dataset.bed));
   const baseline = await ids();
+  assert.equal(await page.locator('#conservatory-count').textContent(),
+    index.plants.length + ' of ' + (index.plants.length + index.open.length) + ' registered beds planted');
   const cards = await page.locator('.slot-card').evaluateAll((nodes) =>
     nodes.map((card) => {
       const summary = card.querySelector('.slot-head');
@@ -110,10 +114,10 @@ async function check(page, url) {
   await page.getByRole('button', { name: 'Show visitors' }).dispatchEvent('click');
   await wait(() => window.joins === 1 && document.querySelectorAll('.visitor-pin').length === 2);
   assert.equal(await page.locator('#people-count').textContent(), '3 people here');
-  await bed('g007').locator('summary').first().focus();
-  await wait(() => window.lastPoint?.slot === 'g007');
-  assert.deepEqual(await page.evaluate(() => window.lastPoint), { slot: 'g007', x: 6.5, y: .5 });
-  assert.equal(await bed('g007').getByRole('img', { name: 'A visitor', exact: true }).count(), 1);
+  await bed(vacant).locator('summary').first().focus();
+  await page.waitForFunction(id => window.lastPoint?.slot === id, vacant);
+  assert.deepEqual(await page.evaluate(() => window.lastPoint), bedPoint(vacant));
+  assert.equal(await bed(vacant).getByRole('img', { name: 'A visitor', exact: true }).count(), 1);
   await page.getByRole('button', { name: 'Hide visitors' }).dispatchEvent('click');
   await wait(() => window.leaves === 1 && !document.querySelector('.visitor-pin'));
   async function tick() {
@@ -123,7 +127,7 @@ async function check(page, url) {
     assert.ok(indexReads > before, 'visible register is polled');
     await new Promise((r) => setTimeout(r, 20));
   }
-  const row = { item_id: 'g007', title: 'Foxglove spire', handle: '~ada', since: activity.now };
+  const row = { item_id: vacant, title: index.open[0].title, handle: '~ada', since: activity.now };
   let seq = Number(activity.cursor);
   const transition = (kind, state) => ({
     now: activity.now,
@@ -136,39 +140,39 @@ async function check(page, url) {
     await tick();
     if (kind === 'accepted') break;
     if (!state) {
-      await bed('g007').locator('.slot-join').waitFor({ state: 'attached' });
+      await bed(vacant).locator('.slot-join').waitFor({ state: 'attached' });
       continue;
     }
-    await page.locator('[data-bed="g007"][data-state="' + state + '"]').waitFor();
-    assert.ok((await bed('g007').innerText()).includes('~ada'));
+    await page.locator(`[data-bed="${vacant}"][data-state="${state}"]`).waitFor();
+    assert.ok((await bed(vacant).innerText()).includes('~ada'));
     assert.ok(
       (await page.locator('#activity-list').innerText()).includes(
         state === 'claimed' ? 'Claimed by ~ada' : 'Being checked · ~ada',
       ),
     );
-    assert.equal(await bed('g007').locator('.slot-join').count(), 0);
-    assert.equal(await bed('g007').evaluate((e) => getComputedStyle(e).animationName), 'none');
+    assert.equal(await bed(vacant).locator('.slot-join').count(), 0);
+    assert.equal(await bed(vacant).evaluate((e) => getComputedStyle(e).animationName), 'none');
   }
-  await page.locator('[data-bed="g007"][data-state="accepted"]').waitFor();
-  assert.equal(await built('g007').count(), 0);
+  await page.locator(`[data-bed="${vacant}"][data-state="accepted"]`).waitFor();
+  assert.equal(await built(vacant).count(), 0);
   // Isolated HTTP fixture only. The plant data on disk stays untouched.
-  const plant = { ...index.plants[0], id: 'g007', title: 'Foxglove study', author: '~ada' };
+  const plant = { ...index.plants[0], id: vacant, title: 'Foxglove study', author: '~ada', floor: 'current', tier: index.open[0].tier };
   indexReply = {
     ...index,
     plants: [...index.plants, plant],
-    open: index.open.filter((s) => s.id !== 'g007'),
+    open: index.open.filter((s) => s.id !== vacant),
   };
   await tick();
-  await built('g007').waitFor();
-  assert.ok(await built('g007').evaluate((e) => e.classList.contains('arriving')));
-  assert.ok((await built('g007').innerText()).includes('Placed by ~ada'));
-  await built('g007').getByRole('link').dispatchEvent('click');
+  await built(vacant).waitFor();
+  assert.ok(await built(vacant).evaluate((e) => e.classList.contains('arriving')));
+  assert.ok((await built(vacant).innerText()).includes('Placed by ~ada'));
+  await built(vacant).getByRole('link').dispatchEvent('click');
   await page.locator('#plant-title').waitFor();
   assert.equal(await page.locator('#plant-title').textContent(), 'Foxglove study');
   await page.getByRole('button', { name: '← Collection' }).dispatchEvent('click');
   reply = transition('removed', null);
   await tick();
-  await built('g007').waitFor({ state: 'detached' });
+  await built(vacant).waitFor({ state: 'detached' });
   assert.ok((await page.locator('#activity-list').innerText()).includes('Plant removed'));
   indexReply = index;
   await tick();
@@ -217,14 +221,14 @@ async function check(page, url) {
   indexReply = {
     ...index,
     plants: [...index.plants, plant],
-    open: index.open.filter((s) => s.id !== 'g007'),
+    open: index.open.filter((s) => s.id !== vacant),
   };
   await tick();
-  await built('g007').waitFor();
+  await built(vacant).waitFor();
   assert.ok((await page.locator('#history-label').textContent()).includes((index.plants.length + 1) + ' plants'));
   indexReply = index;
   await tick();
-  await built('g007').waitFor({ state: 'detached' });
+  await built(vacant).waitFor({ state: 'detached' });
   assert.ok((await page.locator('#history-label').innerText()).includes('UTC'));
   for (const speed of ['4', '16', '1']) await page.locator('#history-speed').selectOption(speed);
   // The short history can finish between two automation round trips under load.
@@ -277,7 +281,7 @@ async function checkDeepLink(page, url) {
   await page.route(moduleUrl, (route) =>
     route.fulfill({
       contentType: 'text/javascript',
-      body: fakeModule.replaceAll('g007', 'g004'),
+      body: fakeModule('g004'),
     }));
   await page.goto('about:blank');
   await page.goto(url + '#g004');
@@ -332,15 +336,15 @@ async function checkArt(page, url) {
     assert.ok(await page.locator('#stage svg > g > use[href$="-' + symbol + '"]').count() > 0, symbol);
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await page.goto(url + '#g007');
-  await page.locator('.slot-card[data-bed="g007"] details[open] .slot-join').waitFor();
+  await page.goto(url + '#' + vacant);
+  await page.locator(`.slot-card[data-bed="${vacant}"] details[open] .slot-join`).waitFor();
   assert.deepEqual(errors, []);
 }
 
 async function checkReplacement(page, url) {
   let replacing = false, gate = Promise.withResolvers();
   const plants = index.plants.map((p) =>
-    p.id === 'g004' ? { ...p, title: 'Replacement study', author: '~new-fern' } : p
+    p.id === 'g004' ? { ...p, title: 'Replacement study', author: '~new-fern', floor: 'current' } : p
   );
   await page.route(
     '**/plants/index.json',
@@ -366,7 +370,11 @@ async function checkReplacement(page, url) {
   const card = page.locator('.bed-card[data-bed="g004"]');
   await card.waitFor();
   gate.resolve();
-  await card.getByText('Placed by ~former', { exact: true }).waitFor();
+  const original = index.plants.find(p => p.id === 'g004');
+  const publishedAuthor = original.author;
+  await page.locator('#activity-list').locator('li').filter({ hasText: original.title })
+    .filter({ hasText: 'Placed by ' + publishedAuthor }).waitFor();
+  assert.equal(await card.locator('.bed-author').textContent(), 'Placed by ' + publishedAuthor);
   replacing = true;
   gate = Promise.withResolvers();
   await page.evaluate(() => {
@@ -381,10 +389,74 @@ async function checkReplacement(page, url) {
   assert.equal(await card.locator('.plant-svg').count(), 1);
 }
 
+// Exercise the normal DOM refresh while a visitor is reading a specimen. The
+// registry fallback, the acceptance and the withdrawn epoch have distinct sources.
+async function checkBylines(page, url) {
+  const seed = index.plants[0];
+  const plants = ['Fern', 'unknown', '~Blue-Fern'].map((author, i) => ({
+    ...seed, id: ['g001', 'g002', 'g003'][i], author, github_login: undefined,
+    title: 'Study ' + (i + 1), floor: 'current', tier: 'showcase', publication_order: 3 - i,
+  }));
+  await page.route('**/plants/index.json', route => route.fulfill({ json: { plants, open: [] } }));
+  const acceptance = Promise.withResolvers();
+  const historyRow = (handle, accepted_at, removed_at = null) => ({
+    item_id: 'g001', title: 'Study 1', handle, accepted_at, removed_at,
+  });
+  const date = '2026-02-03T00:00:00Z';
+  await page.route(api, async route => {
+    if (new URL(route.request().url()).searchParams.get('action') === 'timeline') {
+      return route.fulfill({ json: { project: 'glass-garden', items: [
+        historyRow('Former', '2026-02-01T00:00:00Z', '2026-02-02T00:00:00Z'),
+        historyRow('fern', date),
+      ] } });
+    }
+    await acceptance.promise;
+    return route.fulfill({ json: { live: [], cursor: '1', events: [
+      { item_id: 'g001', kind: 'accepted', seq: 1, at: date, handle: 'fern' },
+    ] } });
+  });
+  const card = id => page.locator('.bed-card[data-bed="' + id + '"] .bed-author');
+  await page.goto(url + '#g001', { waitUntil: 'domcontentloaded' });
+  const detail = page.locator('#plant-author');
+  await detail.getByText('by Fern', { exact: true }).waitFor();
+  assert.equal(await page.locator('#feature-credit').textContent(), 'Placed by Fern');
+  assert.equal(await card('g001').textContent(), 'Placed by Fern');
+  assert.equal(await card('g002').textContent(), 'Placed · contributor unrecorded');
+  assert.equal(await card('g003').textContent(), 'Placed by ~Blue-Fern');
+  acceptance.resolve();
+  await detail.getByText('@Fern', { exact: true }).waitFor();
+  assert.equal(await detail.textContent(), 'by @Fern');
+  assert.equal(await page.locator('#feature-credit').textContent(), 'Placed by @Fern');
+  assert.equal(await card('g001').textContent(), 'Placed by @Fern');
+  assert.ok((await page.locator('#activity-list').textContent()).includes('Placed by @Fern'));
+  await page.keyboard.press('Escape');
+  await page.locator('#world-replay').click();
+  const slider = page.locator('#history-step');
+  await page.waitForFunction(() => !document.querySelector('#history-step').disabled);
+  await slider.focus();
+  for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('.historical-bed small').textContent(), 'Placed by @Former');
+  assert.ok((await page.locator('#history-label').textContent()).includes('Placed by @Former'));
+  await page.keyboard.press('End');
+  assert.equal(await page.locator('#feature-credit').textContent(), 'Placed by @Fern');
+
+  await page.route('**/plants/index.json', route => route.fulfill({ status: 503, body: '' }));
+  await page.goto(url);
+  await page.locator('#conservatory-message').waitFor();
+  assert.equal(await page.locator('#feature-credit').isHidden(), true);
+  assert.deepEqual(await page.locator('.bed-card .bed-author').allTextContents(),
+    Array(3).fill('Placed · contributor unrecorded'));
+  await page.locator('.bed-link[href="#g001"]').click();
+  await detail.waitFor();
+  assert.equal(await detail.textContent(), 'Contributor not recorded');
+}
+
 for (const width of [375, 1440]) {
   await browserSession(checkReplacement, { width });
   console.log(width + ' px · replacement artwork and credit passed');
   if (process.argv.includes('--replacement-only')) continue;
+  await browserSession(checkBylines, { width });
+  console.log(width + ' px · unverified, late acceptance, and historical credits passed');
   await browserSession(checkArt, { width });
   console.log(width + ' px · hero, Monsoon, botanical marks, cherry stages and named bed passed');
   console.log(width + ' px · testing live gallery');

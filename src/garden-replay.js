@@ -1,6 +1,6 @@
-import { placedBy, project, readDesk, validId } from './garden-live.js';
+import { acceptedName, contributorName, placedBy, project, readDesk, validId } from './garden-live.js';
 
-export function makeReplay(plants, history) {
+export function makeReplay(plants, history, nameForPlant = p => contributorName(p.author, p.github_login)) {
   const records = (history?.items || []).filter((r) =>
     validId(r?.item_id) && Number.isFinite(Date.parse(r.accepted_at))
   );
@@ -12,14 +12,16 @@ export function makeReplay(plants, history) {
     if (!current.has(p.id)) {
       steps.push({
         row: { item_id: p.id, title: p.title, handle: p.author },
-        order: former.has(p.id) ? Infinity : -Infinity,
+        byline: nameForPlant(p),
+        order: records.length ? (former.has(p.id) ? Infinity : -Infinity) : (p.publication_order || 0),
       });
     }
   }
   for (const row of records) {
-    steps.push({ row, at: row.accepted_at, order: Date.parse(row.accepted_at) });
+    const byline = acceptedName(row.handle);
+    steps.push({ row, byline, at: row.accepted_at, order: Date.parse(row.accepted_at) });
     if (Date.parse(row.removed_at) >= Date.parse(row.accepted_at)) {
-      steps.push({ row, at: row.removed_at, order: Date.parse(row.removed_at), remove: true });
+      steps.push({ row, byline, at: row.removed_at, order: Date.parse(row.removed_at), remove: true });
     }
   }
   steps.sort((a, b) => a.order - b.order || a.row.item_id.localeCompare(b.row.item_id));
@@ -34,22 +36,27 @@ export function makeReplay(plants, history) {
         if (!step.remove) active.set(id, step.row);
         else if (active.get(id) === step.row) active.delete(id);
       }
+      const acceptedHandles = new Map();
       for (const [id, row] of active) {
         if (!published.has(id) || row.removed_at) outlines.push(row);
-        else visible.push(published.get(id));
+        else {
+          visible.push(published.get(id));
+          if (row.accepted_at) acceptedHandles.set(id, row.handle);
+        }
       }
       const end = position === length;
       return {
         end,
         plants: end ? plants : visible,
         outlines: end ? [] : outlines,
+        acceptedHandles,
         last: steps[position - 1],
       };
     },
   };
 }
 
-export function replayPlayer({ getPlants, draw, onMode, reduced }) {
+export function replayPlayer({ getPlants, nameForPlant, draw, onMode, reduced }) {
   const $ = (id) => document.getElementById(id);
   const range = $('history-step'), play = $('history-play'), panel = $('history-panel');
   let active = false,
@@ -82,7 +89,7 @@ export function replayPlayer({ getPlants, draw, onMode, reduced }) {
       }) + ' UTC'
       : 'Date unrecorded';
     const caption = last
-      ? last.row.item_id + ' · ' + (last.remove ? 'Removed' : placedBy(last.row.handle))
+      ? last.row.item_id + ' · ' + (last.remove ? 'Removed' : placedBy(last.byline))
       : 'Before the first planting';
     const count = frame.plants.length + frame.outlines.length;
     const text = [
@@ -144,7 +151,7 @@ export function replayPlayer({ getPlants, draw, onMode, reduced }) {
       : history
       ? ''
       : 'Published order · dates unavailable';
-    plan = makeReplay(getPlants(), history);
+    plan = makeReplay(getPlants(), history, nameForPlant);
     range.max = plan.length;
     range.disabled = play.disabled = !plan.length;
     seek(0);

@@ -3,13 +3,27 @@ export const validId = (id) => typeof id === 'string' && /^g(?:00[1-9]|0[1-9]\d|
 const flight = new Set(['claimed', 'submitted', 'checked', 'agreeing']);
 const terminal = new Set(['accepted', 'removed', 'released', 'rejected']);
 export const handle = (value) => typeof value === 'string' && /^[~@]?[\w-]{1,39}$/.test(value) ? value : '';
+// A public acceptance identifies its GitHub author. A bare registry credit or
+// a claim in progress can also be a display name and supplies no such proof.
+const githubLogin = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/i;
+export function contributorName(value, verifiedLogin) {
+  if (!handle(value)) return '';
+  if (value.startsWith('~')) return value;
+  const name = value.replace(/^@/, '');
+  if (name === 'unknown') return '';
+  return githubLogin.test(name) && typeof verifiedLogin === 'string' && name.toLowerCase() === verifiedLogin.toLowerCase()
+    ? '@' + name : name;
+}
+export function acceptedName(value) {
+  return contributorName(value, typeof value === 'string' ? value.replace(/^@/, '') : undefined);
+}
 export function placedBy(value) {
   return handle(value) && value !== 'unknown' ? 'Placed by ' + value : 'Placed · contributor unrecorded';
 }
 export function markerLabel(row) {
   if (!row) return 'Open bed';
   if (row.state === 'accepted') return 'Accepted · awaiting publication';
-  const who = handle(row.handle);
+  const who = contributorName(row.handle);
   if (row.state === 'claimed') return who ? 'Claimed by ' + who : 'Claimed';
   return who ? 'Being checked · ' + who : 'Being checked';
 }

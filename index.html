@@ -31,16 +31,15 @@
     <section id="conservatory" aria-labelledby="conservatory-title">
       <div class="hero">
         <div class="hero-text">
-          <p class="eyebrow"><span class="rule"></span> A living botanical atlas</p>
+          <p class="eyebrow" id="feature-label">A living botanical atlas</p>
           <h1 id="conservatory-title" tabindex="-1">Glass <em>Garden</em></h1>
-          <p class="intro">A public garden grown from code. Each contributor and their AI agent write the rules for one plant.</p>
-          <a class="study-invite" id="study-invite" href="#g003" hidden>Study Conservatory Cherry <span aria-hidden="true">→</span></a>
-          <a class="primary" id="visit" hidden>Inspect a specimen <span aria-hidden="true">→</span></a>
+          <p class="intro" id="feature-note">A public garden grown from code. Each contributor writes the rules for one plant.</p>
+          <p class="feature-credit" id="feature-credit" hidden></p>
+          <a class="primary" id="visit" hidden>Explore the growth study <span aria-hidden="true">→</span></a>
         </div>
         <figure class="engraving">
-          <img src="./src/conservatory.jpg" width="900" height="600" alt="Sunlight falls across rows of botanical specimens under a vaulted glass roof.">
-          <figcaption><span>Frontispiece</span><i>The glasshouse</i></figcaption>
-          <a class="seal" id="seal" hidden><span id="seal-plant"></span><span class="seal-caption">Living plate</span></a>
+          <img src="./src/conservatory.jpg" width="900" height="600" alt="">
+          <a id="seal" class="feature-plate" hidden><span id="seal-plant"></span><span id="feature-caption"></span></a>
         </figure>
       </div>
       <section class="garden-watch" aria-labelledby="watch-title">
@@ -62,11 +61,21 @@
       <p class="notice" id="conservatory-message" hidden>The register is unavailable. These three seed specimens are saved with the guide.</p>
       <div id="loading" class="notice">Unfolding the specimen plates…</div>
       <div id="empty" class="notice" hidden><h3>The beds are ready.</h3><p>No plants have been added yet. The first checked specimen will appear here.</p><a href="https://loopfunder.com/help-build/glass-garden">Plant the first bed →</a></div>
+      <ul class="bed-grid" id="bed-grid" aria-label="Specimens"></ul>
+      <section id="early-pieces" aria-labelledby="early-title" hidden>
+        <div class="catalogue-head"><div><h2 id="early-title">Early pieces</h2>
+          <p>Plants first published under the garden’s original growing rules.</p></div></div>
+        <ul class="bed-grid" id="early-grid"></ul>
+      </section>
+      <section id="former-pieces" aria-labelledby="former-title" hidden>
+        <div class="catalogue-head"><h2 id="former-title">Historical plantings</h2></div>
+        <ul class="bed-grid" id="former-grid"></ul>
+      </section>
+      <a class="study-invite" id="study-invite" href="#g003" hidden>Study Conservatory Cherry <span aria-hidden="true">→</span></a>
       <a class="monsoon-feature" href="#g028" id="monsoon-feature" hidden>
         <img src="./src/embers-above-the-monsoon.webp" loading="lazy" alt="" width="1536" height="1024">
         <span><strong>Embers Above the Monsoon</strong><small>Inspect the flowering canopy and its illustrated field study →</small></span>
       </a>
-      <ul class="bed-grid" id="bed-grid"></ul>
       <section id="open-beds" aria-labelledby="open-title" hidden>
         <div class="catalogue-head"><div><p class="eyebrow">Planting register</p><h2 id="open-title">Planting beds</h2></div>
           <label class="tier-filter">Show <select id="tier-filter"><option value="all">All tiers</option><option>starter</option><option>standard</option><option>showcase</option></select></label>

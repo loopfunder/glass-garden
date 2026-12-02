@@ -24,7 +24,7 @@ button:disabled { opacity:.48; cursor:default }
 .mast { border-bottom:1px solid var(--line) }
 .mast-inner { display:flex; align-items:center; min-height:74px; gap:24px }
 .brand { display:inline-flex; align-items:center; gap:11px; font:24px var(--serif); white-space:nowrap; text-decoration:none }
-.imprint,.eyebrow,.bed-id,.plate-label,.seal-caption,.engraving figcaption span { font:600 .68rem/1.5 var(--mono); text-transform:uppercase; letter-spacing:.13em }
+.imprint,.eyebrow,.bed-id,.plate-label { font:600 .68rem/1.5 var(--mono); text-transform:uppercase; letter-spacing:.13em }
 .imprint { color:var(--muted); border-left:1px solid var(--line); padding-left:24px }
 .imprint i { margin:0 6px; color:var(--accent) }
 .join { display:flex; align-items:center; gap:8px; margin-left:auto; min-height:44px; font-size:.82rem; font-weight:600; text-decoration:none }
@@ -32,21 +32,14 @@ button:disabled { opacity:.48; cursor:default }
 .hero-text { align-self:center; padding:clamp(30px,2.4vw,40px) clamp(32px,4.1vw,64px) }
 .eyebrow { display:flex; align-items:center; gap:12px; color:var(--accent) }
 .hero .eyebrow { color:var(--sand) }
-.rule { width:30px; border-top:1px solid }
 h1 { font-size:clamp(54px,6.3vw,96px); letter-spacing:-.065em; margin:22px 0 15px }
 h1 em { font-weight:400; color:var(--sand) }
 .intro { max-width:39ch; font:clamp(17px,1.43vw,22px)/1.48 var(--serif); color:#ecebda }
 a.primary { display:inline-flex; align-items:center; gap:1.3rem; margin-top:22px; background:var(--cream); color:#244234; text-decoration:none; border-color:transparent }
 a.primary:hover { background:#ffedb5 }
-.engraving { position:relative; min-height:285px; border-left:1px solid #60755a; isolation:isolate }
+.engraving { position:relative; min-height:340px; display:grid; padding:18px; border-left:1px solid #60755a; isolation:isolate }
 .engraving>img { position:absolute; inset:0; height:100%; width:100%; object-fit:cover; object-position:50% 55% }
 .engraving::after { content:''; position:absolute; inset:11px; border:1px solid #fdf2cdad; pointer-events:none }
-.engraving figcaption { position:absolute; bottom:19px; right:20px; background:#f5ebcf; color:#314635; padding:5px 10px; display:flex; align-items:center; gap:8px }
-.engraving figcaption span { font-size:.55rem }
-.engraving figcaption i { font:italic .85rem var(--serif) }
-.seal { display:flex; flex-direction:column; align-items:center; justify-content:center; position:absolute; top:22px; right:23px; width:98px; height:98px; border-radius:50%; background:#faf3de; color:#274534; box-shadow:0 0 0 1px #52664a,inset 0 0 0 4px #faf3de,inset 0 0 0 5px #95a389; text-decoration:none }
-#seal-plant { width:70%; height:60%; display:block }
-.seal-caption { font-size:.5rem }
 .catalogue-head { display:flex; align-items:end; justify-content:space-between; gap:12px; margin:clamp(30px,3vw,48px) 0 20px }
 .catalogue-head h2 { font-size:clamp(34px,3.1vw,48px); letter-spacing:-.045em; margin-top:6px }
 #conservatory-count { color:var(--muted); font:.76rem/1.4 var(--mono); padding:0 0 4px }
@@ -111,8 +104,6 @@ footer { border-top:1px solid var(--line); margin-top:clamp(36px,5vw,80px) }
 @media (max-width: 620px) {
   .hero,.detail-layout { grid-template-columns:1fr }
   .engraving { min-height:128px; border:0; border-top:1px solid #778269 }
-  .seal { top:13px; right:18px; height:78px; width:78px }
-  .engraving figcaption { right:auto; left:17px; bottom:15px }
   .detail-layout>div:last-child { display:contents }
   .specimen-header { grid-row:1 }
   .grammar-card { margin:0 }
@@ -166,10 +157,7 @@ footer { border-top:1px solid var(--line); margin-top:clamp(36px,5vw,80px) }
 .monsoon-study{margin:1.6rem 0}.monsoon-study summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}.monsoon-study figure{max-width:62rem;margin:1rem 0}
 .monsoon-study img{display:block;width:100%;height:auto}.monsoon-study figcaption{max-width:70ch;margin-top:.6rem;line-height:1.45}
 /* A mounted natural-history plate beside the live branching record. */
-.study-invite { display:flex; align-items:center; gap:.5em; min-height:44px; width:fit-content; color:var(--cream); text-underline-offset:4px; font-size:.86rem }
-.hero-text:has(.study-invite:not([hidden])) { display:flex; flex-direction:column; align-items:start }
-.hero-text .study-invite { order:1; margin-top:4px }
-.hero-text .study-invite.primary { margin-top:20px }
+.study-invite { display:flex; align-items:center; gap:.5em; min-height:44px; width:fit-content; margin-top:12px; color:var(--ink); text-underline-offset:4px; font-size:.86rem }
 .illustrated .detail-bar { margin:13px 0 15px; align-items:center }
 .illustrated .detail-bar button { background:transparent; border-color:transparent; padding-inline:0; font-weight:500 }
 .illustrated .detail-bar button:hover { text-decoration:underline; text-underline-offset:4px }
@@ -247,3 +235,23 @@ footer { border-top:1px solid var(--line); margin-top:clamp(36px,5vw,80px) }
 .historical-bed h3 { margin:.35em 0 }
 .visitor-pin { position:absolute; pointer-events:none; transform:translate(-50%,-50%); width:10px; height:10px; background:var(--accent); border:2px solid var(--surface); border-radius:100%; box-shadow:0 0 0 1px var(--ink) }
 @media(max-width:480px) { .garden-watch { padding:12px } }
+
+/* The frontispiece frames the mature plant drawn from the visitor's selected edition. */
+.hero-text { min-width:0 }
+.hero-text h1 { font-size:clamp(46px,5.2vw,80px); overflow-wrap:anywhere }
+.feature-credit { margin-top:16px; color:var(--sand); font-size:.86rem }
+.feature-plate { position:relative; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:8px; padding:18px; background:#f6f1e2; color:#435343; text-align:center; text-decoration:none; box-shadow:0 2px 8px #17291c44 }
+.feature-plate:hover { text-decoration:none }
+#seal-plant { display:block; width:100%; height:clamp(220px,22vw,330px); align-self:center }
+#feature-caption { font:.71rem/1.5 var(--mono) }
+#early-pieces .catalogue-head p { margin-top:8px; color:var(--muted) }
+.bed-thumb:has(.plant-svg) { background:#f1eddf; padding:14px 9px 7px }
+#bed-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)) }
+@media(max-width:620px) {
+  .hero { grid-template-columns:1fr }
+  .hero-text { padding:22px }
+  .hero-text h1 { font-size:clamp(40px,9vw,54px) }
+  .engraving { min-height:0; padding:12px }
+  .feature-plate { padding:9px; gap:4px }
+  #seal-plant { height:174px }
+}

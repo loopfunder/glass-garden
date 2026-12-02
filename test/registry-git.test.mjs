@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { addedBy, authorFrom, buildPlantsIndex } from '../tools/registry/build-plants-index.mjs';
+import { addedBy, authorFrom, buildPlantsIndex, plantAdditions } from '../tools/registry/build-plants-index.mjs';
 
 const hasGit = spawnSync('git', ['--version']).status === 0;
 
@@ -95,11 +95,17 @@ test('real git: a plant removed by the desk and added again is credited to the n
     commit(ALICE, 'Alice', '2026-02-01T00:00:00Z', 'g004 (#1)');
     assert.equal(authorFrom(addedBy('g004.json', repo)), 'alice');
 
+    const firstPublication = plantAdditions(repo).get('g004.json');
+    assert.ok(firstPublication > 0);
+
     rmSync(join(repo, 'plants', 'g004.json'));
     commit(DESK, 'loopfunder-desk[bot]', '2026-03-01T00:00:00Z', 'Remove g004 (#2)');
     writeFileSync(join(repo, 'plants', 'g004.json'), '{"id":"g004","v":2}');
     commit(BOB, 'Bob', '2026-01-15T00:00:00Z', 'g004 (#3)');
-    assert.equal(authorFrom(addedBy('g004.json', repo)), 'bob');
+    const replacement = addedBy('g004.json', repo);
+    assert.equal(authorFrom(replacement), 'bob');
+    assert.equal(replacement.commit, git(BOB, 'Bob', '2026-01-15T00:00:00Z', 'rev-parse', 'HEAD').trim());
+    assert.ok(plantAdditions(repo).get('g004.json') > firstPublication, 'use the newer publication even with a backdated author clock');
 
     rmSync(join(repo, 'plants', 'g004.json'));
     commit(DESK, 'loopfunder-desk[bot]', '2026-04-01T00:00:00Z', 'Remove g004 (#4)');
