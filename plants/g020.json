@@ -1,0 +1,16 @@
+{
+  "id": "g020",
+  "title": "Pond Parasol",
+  "author_note": "A long bare stalk holds a splayed canopy of jade bracts tipped with small gold heads.",
+  "axiom": "FFFFFFX",
+  "rules": {
+    "F": "FG",
+    "X": "[---A][+A][--Y][++Y][-----Y][+++++Y]GA",
+    "Y": "GG[-B][+B]GGYL",
+    "A": "GG[--Y][+Y]G[-B][++B]GBL",
+    "B": "G[-GL][+GL]GP"
+  },
+  "angle": 24,
+  "generations": 4,
+  "colours": { "stem": "olive", "leaf": "jade", "blossom": "gold" }
+}
