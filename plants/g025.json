@@ -1,0 +1,16 @@
+{
+  "id": "g025",
+  "title": "Blue Talus Cedar",
+  "author_note": "Long lower shelves and shorter upper tiers climb a straight cedar leader, with blue tips set among dark needles.",
+  "axiom": "FFX",
+  "rules": {
+    "F": "FG",
+    "X": "F[----A][++++B]GGX",
+    "A": "GG[+Y][++YL]GG[-YL]GA",
+    "B": "GG[-Y][--YL]G[+YL]GGB",
+    "Y": "G[-GL][+GL]GP"
+  },
+  "angle": 21,
+  "generations": 7,
+  "colours": { "stem": "cedar", "leaf": "cypress", "blossom": "sky" }
+}
