@@ -1,0 +1,17 @@
+{
+  "id": "g007",
+  "title": "Raspberry Foxglove",
+  "author_note": "The lowest bells swing furthest from the cane. Follow the alternating rose flowers upward to the bare green tip.",
+  "axiom": "F[-FFL][+FFL]X",
+  "rules": {
+    "X": "FF[-FY--FL--FP]FF[+FY++FL++FP]FX",
+    "Y": "GY"
+  },
+  "angle": 41,
+  "generations": 6,
+  "colours": {
+    "stem": "cypress",
+    "leaf": "sage",
+    "blossom": "rose"
+  }
+}
