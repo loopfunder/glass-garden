@@ -1,0 +1,20 @@
+{
+  "id": "g004",
+  "title": "Marigold Lantern Reed",
+  "author_note": "A straight segmented bamboo cane carrying stacked pairs of fern fronds opposite nodding marigold lantern sprays.",
+  "axiom": "FX",
+  "rules": {
+    "X": "FL[-AF][+BF]PX",
+    "A": "F[-FL][+GL]AL",
+    "B": "F[+FP][++GP]BP",
+    "F": "FG",
+    "G": "F"
+  },
+  "angle": 33,
+  "generations": 4,
+  "colours": {
+    "stem": "bamboo",
+    "leaf": "fern",
+    "blossom": "marigold"
+  }
+}
