@@ -1,0 +1,20 @@
+{
+  "id": "g005",
+  "title": "Coral Switchback Cactus",
+  "author_note": "An angular dry-bed cactus whose olive arms elbow outward and turn sharply skyward into spaced coral-tipped crowns.",
+  "axiom": "FX",
+  "rules": {
+    "X": "F[--FF+A]FF[++FF-B]FX",
+    "A": "F[-F+AL][+F-AP]GLP",
+    "B": "F[+F-BL][-F+BP]GLP",
+    "F": "FG",
+    "G": "F"
+  },
+  "angle": 32,
+  "generations": 3,
+  "colours": {
+    "stem": "olive",
+    "leaf": "sage",
+    "blossom": "coral"
+  }
+}
